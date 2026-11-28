@@ -498,6 +498,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 
 <script src="westley.js"></script>
 <script src="tvlogic.js"></script>
+<script src="family-auth.js"></script>
 <script>
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let open={ar:false,yl:false,vs:false,wh:false,cu:false};
@@ -553,7 +554,7 @@ let lastLocalEdit=0;
 function saveProgress(){
   progress.overrides=overrides;
   lastLocalEdit=Date.now();
-  try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress)); }catch(e){}
+  try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress)); localStorage.removeItem(VIEW_COPY_KEY); }catch(e){}
   queueSync();
 }
 
@@ -1722,6 +1723,8 @@ const SYNC={
 // Same Worker, different route — derived rather than a second hardcoded URL so the two
 // can't drift apart. No sync configured means no Worker to ask, same as everywhere else
 // that guards on SYNC.url.
+// Face ID: unlocking (or setting up from an invite link) pushes whatever is on this device.
+FamilyAuth.init({ worker: SYNC.url.replace(/\/progress$/,''), site: 'steph', onChange: (on)=>{ if(on) pushSync(); } });
 const tmdbLookupUrl=()=>SYNC.url?SYNC.url.replace(/\/progress$/,'/tmdb-lookup'):null;
 
 // Local-first: every change is already in localStorage before any of this runs. Sync is
@@ -1731,9 +1734,9 @@ function setSyncState(s){
   const el=document.getElementById('sync-status');
   if(!el) return;
   if(!SYNC.url){ el.textContent=""; return; }
-  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device — will back up when online'};
+  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device — will back up when online',viewonly:'View only: changes stay on this device until it is unlocked'};
   el.textContent=label[s]||'';
-  el.className='sync-status'+(s==='offline'?' warn':'');
+  el.className='sync-status'+(s==='offline'||s==='viewonly'?' warn':'');
 }
 // The Worker returns the merged truth; adopting it is how a second device (or a browser
 // whose storage was cleared) picks up everything it was missing.
@@ -1747,8 +1750,32 @@ function adoptProgress(merged){
   hydrateCustomTmdbData();
   renderKeepingPosition();
 }
+// Editing is locked to devices that have unlocked with Face ID (family-auth.js). A locked device
+// reads the stored copy instead of pushing, and only adopts it when it has no edits of its own:
+// VIEW_COPY_KEY marks a local copy that came from such a read. Anything tapped on a locked
+// device stays local and merges in once the device unlocks, so nothing is ever overwritten.
+const VIEW_COPY_KEY='tv_view_copy';
+async function pullOnly(){
+  if(!SYNC.url) return;
+  try{
+    const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
+    if(!res.ok) throw new Error('read '+res.status);
+    const doc=await res.json();
+    let fresh=true;
+    try{ fresh=!localStorage.getItem(PROGRESS_KEY)||localStorage.getItem(VIEW_COPY_KEY)==='1'; }catch(e){}
+    if(fresh&&!lastLocalEdit){
+      adoptProgress(doc);   // re-renders
+      try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
+    }
+    setSyncState(lastLocalEdit?'viewonly':'');
+  }catch(e){
+    console.warn('read failed',e);
+    setSyncState('offline');
+  }
+}
 async function pushSync(){
   if(!SYNC.url) return;
+  if(!FamilyAuth.canWrite()) return pullOnly();
   if(syncing){ syncAgain=true; return; }
   syncing=true;
   setSyncState('saving');
@@ -1761,9 +1788,10 @@ async function pushSync(){
   try{
     const res=await fetch(SYNC.url,{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-Sync-Key':SYNC.key},
+      headers:FamilyAuth.headers({'Content-Type':'application/json','X-Sync-Key':SYNC.key}),
       body:JSON.stringify(progress)
     });
+    if(res.status===401||res.status===403){ FamilyAuth.locked(); syncing=false; return pullOnly(); }
     if(!res.ok) throw new Error('sync '+res.status);
     const merged=await res.json();
     if(lastLocalEdit<=requestEditTime) adoptProgress(merged);
@@ -2098,6 +2126,6 @@ Promise.all([
   westleySay('The list is lost at sea. Try a refresh in a moment.',2e9);
 });
 </script>
-<script src="https://conflagarationman.github.io/game-tracker/korok.js" data-repo="steph-tv-tracker" data-total="12" data-spots="index:70%,index-hang:25%:top"></script>
+<script src="../game-tracker/korok.js" data-repo="steph-tv-tracker" data-total="12" data-spots="index:70%,index-hang:25%:top"></script>
 </body>
 </html>
