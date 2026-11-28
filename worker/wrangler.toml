@@ -7,9 +7,20 @@ REPO = "conflagarationman/steph-tv-tracker"
 # Progress is committed here, NOT to main: a commit to main would trigger a GitHub Pages
 # rebuild every time she marks an episode watched.
 BRANCH = "data"
-ALLOWED_ORIGIN = "https://conflagarationman.github.io"
+# The sites that may call this from a browser: Cloudflare Pages (main) and the GitHub Pages
+# mirror. Comma-separated; see auth.mjs corsOrigin().
+ALLOWED_ORIGINS = "https://family-holocron.pages.dev,https://conflagarationman.github.io"
+
+# Face ID (passkeys): only a device unlocked with a registered passkey may write. The passkey
+# is bound to RP_ID, so editing works on family-holocron.pages.dev; the mirror is view-only.
+# SITE names this Worker in a device's list of sites it may edit. See auth.mjs.
+REQUIRE_AUTH = "true"
+RP_ID = "family-holocron.pages.dev"
+RP_ORIGIN = "https://family-holocron.pages.dev"
+SITE = "steph"
 
 # Secret *values* are never set here — they'd end up in the public repo. Set them with:
+#   wrangler secret put AUTH_SECRET     # random; signs Face ID challenges (auth.mjs)
 #   wrangler secret put GITHUB_TOKEN    # fine-grained PAT, Contents: read+write, this repo only
 #   wrangler secret put SYNC_KEY        # any random string; also goes in index.html
 #   wrangler secret put TMDB_API_KEY    # same key already used by the nightly Actions job
@@ -18,8 +29,14 @@ ALLOWED_ORIGIN = "https://conflagarationman.github.io"
 # Naming them is safe (names aren't secrets) and gets a warning in local dev if one is
 # missing. It does NOT gate `wrangler deploy` — a deploy with a missing secret still
 # succeeds; a request that needs it then gets a clean 502 instead of a crash.
+# Passkeys, sessions and invites, shared with the other family Worker (same namespace id in
+# both wrangler.toml files, so one Face ID setup covers both sites).
+[[kv_namespaces]]
+binding = "FAMILY_AUTH"
+id = "5fddcde369a74c2dbb48923fc0702d75"
+
 [secrets]
-required = ["GITHUB_TOKEN", "SYNC_KEY", "TMDB_API_KEY"]
+required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY", "TMDB_API_KEY"]
 
 # Keeps logs queryable for 7 days in the dashboard — which is what you want when a sync
 # fails at 11pm and nobody was sitting there running `wrangler tail`.
