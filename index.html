@@ -391,7 +391,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   </div>
 </div>
 <main>
-<p class="updated">Rebuilt from her TV Time export — real watch history, no filler <span id="sync-status" class="sync-status"></span></p>
+<p class="updated">Rebuilt from the TV Time export: real watch history, no filler <span id="sync-status" class="sync-status"></span></p>
 <div class="westley" id="westley"></div>
 <div class="love-banner" id="love-banner">❤️ I love you spoose ❤️</div>
 <div id="new-releases" style="display:none;"></div>
@@ -1408,7 +1408,7 @@ function renderPanels(){
     let h=`<div class="bsec"><div class="blbl">Monthly pace (${TvLogic.monthLabel(sum.first)} – ${TvLogic.monthLabel(sum.last)}${sum.appMonths?'':', real data'}; Feb–Jul 2025 gap is unrecorded, not zero)</div>
       <div class="pace-scroll" id="pace-scroll"><div class="pace-chart">${chart}</div><div class="pace-labels">${labels}</div></div>
       <div class="hl-s">${sum.eps.toLocaleString()} episodes across this window${sum.hrsMonths?` · ${Math.round(sum.hrs).toLocaleString()} hours from the TV Time months`:''}</div>
-      ${sum.appMonths?`<div class="hl-s"><span class="pace-key" style="background:var(--yellow)"></span>from her TV Time export <span class="pace-key" style="background:var(--blue);margin-left:8px"></span>counted from taps in this app (episodes only, hours aren't known)</div>`:''}
+      ${sum.appMonths?`<div class="hl-s"><span class="pace-key" style="background:var(--yellow)"></span>from the TV Time export <span class="pace-key" style="background:var(--blue);margin-left:8px"></span>counted from taps in this app (episodes only, hours aren't known)</div>`:''}
     </div>`;
     if(MARATHONS.length){
       h+=`<div class="bsec"><div class="blbl">Biggest marathons (TV Time's own calc)</div><div class="hlg">${MARATHONS.map(m=>`<div class="hl"><div class="hl-l">${esc(m.name)}</div><div class="hl-v">Season ${m.season}</div><div class="hl-s">${m.count} episodes in one day</div></div>`).join('')}</div></div>`;
@@ -1734,7 +1734,7 @@ function setSyncState(s){
   const el=document.getElementById('sync-status');
   if(!el) return;
   if(!SYNC.url){ el.textContent=""; return; }
-  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device — will back up when online',viewonly:'View only: changes stay on this device until it is unlocked'};
+  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device, will back up when online',viewonly:'View only: changes stay on this device until it is unlocked'};
   el.textContent=label[s]||'';
   el.className='sync-status'+(s==='offline'||s==='viewonly'?' warn':'');
 }
