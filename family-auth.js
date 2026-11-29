@@ -90,7 +90,7 @@ var FamilyAuth = (function () {
         });
     }).then(function (res) { save(res); return canWrite(); }, function (e) {
       if (e && e.name === 'NotAllowedError') return false;   // she cancelled the prompt
-      notice(e && e.status === 401 ? "This device isn't set up yet. Ask Jonny for an invite link." : 'Unlock failed: ' + (e && e.message));
+      notice(e && e.status === 401 ? "This device isn't set up yet. On a device that is, tap Editing on, then Add a device." : 'Unlock failed: ' + (e && e.message));
       return false;
     });
   }
