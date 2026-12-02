@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T05:12:43.613Z",
+  "updatedAt": "2026-12-02T05:12:55.350Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -288,11 +288,11 @@
     },
     "337": {
       "season": 5,
-      "ep": 8,
-      "epsWatched": 51,
+      "ep": 9,
+      "epsWatched": 52,
       "lastWatched": "2026-12-02",
       "dormant": false,
-      "updatedAt": "2026-12-02T05:12:41.823Z"
+      "updatedAt": "2026-12-02T05:12:53.576Z"
     },
     "1784868238318": {
       "season": 2,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 337,
+      "title": "Animal Control",
+      "action": "watched",
+      "season": 5,
+      "ep": 9,
+      "at": "2026-12-02T05:12:53.575Z"
+    },
     {
       "id": 337,
       "title": "Animal Control",
