@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T05:12:18.394Z",
+  "updatedAt": "2026-12-02T05:12:24.685Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -288,11 +288,11 @@
     },
     "337": {
       "season": 5,
-      "ep": 7,
-      "epsWatched": 50,
-      "lastWatched": "2026-11-22",
+      "ep": 8,
+      "epsWatched": 51,
+      "lastWatched": "2026-12-02",
       "dormant": false,
-      "updatedAt": "2026-11-23T04:15:44.386Z"
+      "updatedAt": "2026-12-02T05:12:23.014Z"
     },
     "1784868238318": {
       "season": 2,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 337,
+      "title": "Animal Control",
+      "action": "watched",
+      "season": 5,
+      "ep": 8,
+      "at": "2026-12-02T05:12:23.013Z"
+    },
     {
       "id": 1792727189147,
       "title": "VisionQuest",
