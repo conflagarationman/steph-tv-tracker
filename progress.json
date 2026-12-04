@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T22:34:35.626Z",
+  "updatedAt": "2026-12-04T22:34:46.804Z",
   "overrides": {
     "3": {
       "season": 3,
-      "ep": 48,
-      "epsWatched": 146,
-      "lastWatched": "2026-11-01",
+      "ep": 49,
+      "epsWatched": 147,
+      "lastWatched": "2026-12-04",
       "dormant": false,
-      "updatedAt": "2026-11-01T21:08:17.607Z"
+      "updatedAt": "2026-12-04T22:34:44.765Z"
     },
     "8": {
       "ep": 10,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 3,
+      "title": "Bluey (2018)",
+      "action": "watched",
+      "season": 3,
+      "ep": 49,
+      "at": "2026-12-04T22:34:44.764Z"
+    },
     {
       "id": 117,
       "title": "The Gilded Age",
