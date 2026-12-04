@@ -59,13 +59,13 @@ overview never appears. His look and what he has reacted to live in this browser
 (`westley:mask`, `westley:drops`); the recap is derived and cached with the episode titles
 (`tvtracker-ep-titles`). Nothing new is synced, so the three-place merge and the hub are untouched.
 
-## Year in TV (`wrapped.html`, a Christmas 2026 gift)
+## TV Tracker Wrapped (`wrapped.html`)
 
 `wrapped.html` + `wrapped.js` (DOM-free, `node wrapped.test.mjs`) are Steph's year in review: story
 cards (gift box, episodes, month chart, top show, binge, streak, prime time, services, finished, caught
 up, a Westley persona, all-time hours, and a note from Jonny, `NOTE`/`?from=` at the top of the page's
 script), a summary page (`?cards=0`) and a hand-drawn 1080x1920 share image (no posters on the canvas, so
-it never taints). **Unlinked from `index.html` on purpose** until Jonny gives it to her.
+it never taints). Shipped 2026-12-06; unlinked from `index.html`, Jonny sends her the link.
 
 - **Read only.** It reads this browser's `tvtracker-progress` and the Worker's `GET /progress`, merges them
   like the Worker does, and never POSTs.

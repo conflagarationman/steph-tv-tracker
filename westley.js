@@ -56,31 +56,32 @@ var Westley = (function () {
     }
     return { season: season, ep: ep, name: e.name || null, text: text };
   }
-  // 16x22 pixels, our own art, redrawn 2026-10-16 when Jonny said the first one didn't look like him.
-  // The farm boy: sandy, wavy hair, a loose cream shirt with a laced V, brown breeches, boots.
-  // h/H hair, s skin, S shade, e eyes, K outline, w/W shirt, v laces, p/P breeches, b boots.
+  // 16x22 pixels, our own art. Redrawn 2026-10-16, and again 2026-12-03 when Jonny asked for him to
+  // look more like Westley: golden, wavy hair to the jaw, a loose white shirt open in a deep laced V,
+  // a belt, brown breeches, tall boots.
+  // h/H/L hair, s skin, S shade, e eyes, r mouth, w/W shirt, v laces, B belt, u buckle, p/P breeches, b boots.
   var GRID = [
-    '.....hhhhhh.....', '....hhHhhhHh....', '...hhhhhhhhhh...', '...hhssssssKh...',
-    '...hssssssssKh..', '...hssesssesKh..', '....KssssssK....', '....KsSSSSsK....',
-    '.....KssssK.....', '...KKKKKKKKKK...', '.KwwwwwssvWWWWK.', '.KwwwwwwvwWWWWK.',
-    '.KwwwwwvwvWWWWK.', '.KwwwwwwwwWWWWK.', '.KwwwwwwwwWWWWK.', '.sswwwwwwwWWWss.',
-    '...KppppppPPK...', '....ppppppPP....', '....ppppppPP....', '....ppppppPP....',
-    '...bbbb.bbbb....', '..bbbbb.bbbbb...'
+    '.....hhhhhh.....', '....hLhhhHhhh...', '...hhLhhhhhHhh..', '..hhhhhssshhhhh.',
+    '..hHhssssssshHh.', '..hhsesssesshHh.', '..hhssssSssshhH.', '..hHsssSsssshHh.',
+    '..Hh.ssrrss.hH..', '..h...ssss...H..', '...wwwssssswww..', '..wwwwwsssvwwWW.',
+    '.wwwwwwwsvwwwWWw', '.wwwwwwwvwwwwWWw', '.sswwwwwwwwwWWss', '..s.BBBuBBBB..s.',
+    '....pppppPPP....', '....ppppPpPP....', '....pppp.pPP....', '....bbbb.bbb....',
+    '....bbbb.bbbb...', '...bbbbb.bbbbb..'
   ];
-  // The mask look is the Dread Pirate Roberts: the same silhouette in black with a grey edge (so he
-  // shows on the dark page), a black head wrap and eye mask, a thin moustache, gloves, a rapier.
-  // m/M black, G grey edge, E eyes behind the mask, n moustache, g the rapier.
+  // The mask look is the Dread Pirate Roberts: a black head wrap tied at the back with its tails out,
+  // the eye mask, a moustache, an open black shirt, gloves and a rapier, with a grey edge so he shows
+  // on the dark cards. m/M black, G grey edge, E eyes behind the mask, n moustache, t gloves, g rapier.
   var DPR = [
-    '....GmmmmmmG....', '...GmmmmmmmmG...', '..GmmmmmmmmmmG..', '..GmmmmmmmmmmG..',
-    '..GmmmmmmmmmmmG.', '...msmEmmmEmGm..', '....GssssssG....', '....GsnnnnnG....',
-    '.....GssssG.....', '...GGGGGGGGGG...', '.GmmmmmsssMMMMG.', '.GmmmmmmsmMMMMG.',
-    '.GmmmmmsmsMMMMGg', '.GmmmmmmmmMMMMgg', '.GmmmmmmmmMMMMGg', '.mmmmmmmmmMMMmmg',
-    '...GmmmmmmmmG..g', '....mmmmmmmm...g', '....mmmmmmmm...g', '....mmmmmmmm...g',
-    '...bbbb.bbbb...g', '..bbbbb.bbbbb..g'
+    '.....GGGGGG.....', '....GmmmmmmGG...', '...GmmMmmmmmmGG.', '...GmmmmmmmmmGmG',
+    '...GmmmmmmmmmG.G', '...GmEmmmmEmG...', '...smmmmmmmms...', '....sssssSss....',
+    '....ssnnnnss....', '.....sssSss.....', '...GmmsssssmmG..', '..GmmmmsssmmmMG.',
+    '.GmmmmmmsmmmmMMg', '.GmmmmmmmmmmmMMg', '.ttmmmmmmmmmMMtg', '..t.BBBGBBBB.gtg',
+    '....mmmmmMMM..g.', '....mmmmmMMM..g.', '....mmmm.mMM..g.', '....bbbb.bbb..g.',
+    '....bbbb.bbbb...', '...bbbbb.bbbbb..'
   ];
-  var PAL = { K: '#1d1a17', h: '#c79a55', H: '#a07638', s: '#f0c8a0', S: '#d6a77c', e: '#2b2418',
-    w: '#efe6cf', W: '#cfc3a3', v: '#7a5232', p: '#6b4f34', P: '#4f3a26', b: '#3a2a1c',
-    m: '#1b1b20', M: '#33333b', G: '#7c7c8c', E: '#f4f4f4', n: '#5a3c22', g: '#9aa3b2' };
+  var PAL = { K: '#1d1a17', h: '#d9a94e', H: '#a8782e', L: '#f0cf7a', s: '#f0c8a0', S: '#d29f74', e: '#2b2418',
+    r: '#b8705a', w: '#f4efe2', W: '#cfc6ad', v: '#7a5232', B: '#2e2016', u: '#c9a24a', p: '#5b4330', P: '#463222',
+    b: '#2a1d14', m: '#18181d', M: '#34343e', G: '#8a8a9c', E: '#f4f4f4', n: '#4a3018', t: '#18181d', g: '#c3cad6' };
   function grid(masked) { return masked ? DPR : GRID; }
   function svg(masked, scale) {
     scale = scale || 2;
