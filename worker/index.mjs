@@ -1,4 +1,5 @@
 import { merge, pruneTombstones, emptyDoc } from './merge.mjs';
+import { corsOrigin, writeGate, handleAuth } from './auth.mjs';
 import { lookupShow, lookupEpisodes } from '../tmdb.mjs';
 
 // Sync endpoint for the tracker. The page can't commit to GitHub itself: doing that needs
@@ -9,8 +10,11 @@ import { lookupShow, lookupEpisodes } from '../tmdb.mjs';
 // trigger a GitHub Pages rebuild on every episode marked watched.
 //
 // POST /progress     body: the device's local copy -> merged with the stored copy, committed,
-//                    and the merged result returned for the device to adopt.
-// GET  /progress     the stored copy, for debugging and for restoring by hand.
+//                    and the merged result returned for the device to adopt. Needs a Face ID
+//                    session (X-Session) when REQUIRE_AUTH is on; see auth.mjs.
+// POST /auth/*       Face ID sign-in, invites and devices (auth.mjs).
+// GET  /progress     the stored copy: what a locked (view-only) page shows, and for restoring
+//                    by hand.
 // GET  /tmdb-lookup  ?title=<show title> -> poster/episode-counts/watch-provider data, same
 //                    shape check-new-seasons.mjs writes per-show in its nightly batch, but
 //                    resolved on demand. Lets a show she adds herself (not part of the
@@ -34,6 +38,7 @@ const json = (body, status, origin) => new Response(JSON.stringify(body), {
   headers: {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': origin,
+    'Vary': 'Origin',
     'Cache-Control': 'no-store'
   }
 });
@@ -96,8 +101,9 @@ async function syncWithRetry(env, incoming, attempts = 4) {
 
 export default {
   async fetch(request, env) {
-    const origin = env.ALLOWED_ORIGIN || '*';
     const reqOrigin = request.headers.get('Origin');
+    const cors = corsOrigin(env, reqOrigin);
+    const origin = cors.header;
 
     if (request.method === 'OPTIONS') {
       return new Response(null, {
@@ -105,17 +111,21 @@ export default {
         headers: {
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Key',
-          'Access-Control-Max-Age': '86400'
+          'Access-Control-Allow-Headers': 'Content-Type, X-Sync-Key, X-Session',
+          'Access-Control-Max-Age': '86400',
+          'Vary': 'Origin'
         }
       });
     }
 
-    // Only the site may call this from a browser. Not a security boundary — a non-browser
-    // client can send any Origin it likes — but it stops other pages using the endpoint.
-    if (reqOrigin && env.ALLOWED_ORIGIN && reqOrigin !== env.ALLOWED_ORIGIN) {
-      return json({ error: 'origin not allowed' }, 403, origin);
-    }
+    // Only the sites may call this from a browser. Not a security boundary (a non-browser
+    // client can send any Origin it likes), but it stops other pages using the endpoint. The
+    // boundary for writes is the Face ID session checked by writeGate below.
+    if (!cors.ok) return json({ error: 'origin not allowed' }, 403, origin);
+
+    const url = new URL(request.url);
+    const authRes = await handleAuth(request, env, url, json, origin);
+    if (authRes) return authRes;
 
     // The page is public, so this key is public too: it deters drive-by writes, it does not
     // authenticate anyone. The real safety net is that every write is a git commit on the
@@ -123,8 +133,6 @@ export default {
     if (env.SYNC_KEY && request.headers.get('X-Sync-Key') !== env.SYNC_KEY) {
       return json({ error: 'bad key' }, 401, origin);
     }
-
-    const url = new URL(request.url);
 
     if (url.pathname.endsWith('/tmdb-lookup')) {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405, origin);
@@ -162,6 +170,8 @@ export default {
         return json(doc, 200, origin);
       }
       if (request.method === 'POST') {
+        const locked = await writeGate(request, env, json, origin);
+        if (locked) return locked;
         let incoming;
         try { incoming = await request.json(); }
         catch { return json({ error: 'body must be JSON' }, 400, origin); }

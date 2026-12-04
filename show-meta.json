@@ -169,7 +169,7 @@
         "Netflix Standard with Ads",
         "Amazon Prime Video with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/85937/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/85937-gui-mie-no-ren/watch?locale=US"
     }
   },
   "11": {
@@ -498,6 +498,7 @@
       "on": [
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
+        "Philo",
         "Xumo Play"
       ],
       "link": "https://www.themoviedb.org/tv/7482-leverage/watch?locale=US"
@@ -899,7 +900,7 @@
         "Netflix",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/65292/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/65292-ya-ren/watch?locale=US"
     }
   },
   "59": {
@@ -1018,7 +1019,7 @@
         "Crunchyroll Amazon Channel",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/63926/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/63926-wanpanman/watch?locale=US"
     }
   },
   "66": {
@@ -1034,7 +1035,7 @@
         "Netflix",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/78941/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/78941-aguretshibu-lie-zi/watch?locale=US"
     }
   },
   "67": {
@@ -1104,8 +1105,7 @@
         "AMC+",
         "Spectrum On Demand",
         "Netflix Standard with Ads",
-        "Amazon Prime Video with Ads",
-        "The Roku Channel"
+        "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/128904-dark-winds/watch?locale=US"
     }
@@ -1247,18 +1247,17 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 24,
-      "ep": 4,
-      "airDate": "2026-10-27"
+      "ep": 6,
+      "airDate": "2026-11-17"
     },
     "nextAir": {
       "season": 24,
-      "ep": 5,
-      "airDate": "2026-11-10"
+      "ep": 7,
+      "airDate": "2026-12-01"
     },
     "watch": {
       "on": [
         "Netflix",
-        "Hulu",
         "fuboTV",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
@@ -1349,8 +1348,7 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Netflix",
-        "Netflix Standard with Ads"
+        "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/68799-gilmore-girls-a-year-in-the-life/watch?locale=US"
     }
@@ -1698,7 +1696,7 @@
         "Crunchyroll",
         "Crunchyroll Amazon Channel"
       ],
-      "link": "https://www.themoviedb.org/tv/1429/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/1429-jin-ji-no-ju-ren/watch?locale=US"
     }
   },
   "106": {
@@ -1755,7 +1753,11 @@
       "ep": 8,
       "airDate": "2026-04-22"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 5,
+      "ep": 1,
+      "airDate": "2027-02-17"
+    },
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -1842,7 +1844,6 @@
         "HISTORY Vault Amazon Channel",
         "Amazon Prime Video with Ads",
         "History",
-        "The Roku Channel",
         "Tubi TV"
       ],
       "link": "https://www.themoviedb.org/tv/113085-history-s-greatest-mysteries/watch?locale=US"
@@ -1883,13 +1884,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 4,
-      "ep": 1,
-      "airDate": "2026-11-01"
+      "ep": 4,
+      "airDate": "2026-11-22"
     },
     "nextAir": {
       "season": 4,
-      "ep": 2,
-      "airDate": "2026-11-08"
+      "ep": 5,
+      "airDate": "2026-11-29"
     },
     "watch": {
       "on": [
@@ -2043,7 +2044,11 @@
       "ep": 3,
       "airDate": "2025-12-16"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 7,
+      "ep": 1,
+      "airDate": "2026-12-15"
+    },
     "watch": {
       "on": [
         "Netflix",
@@ -2293,13 +2298,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 7,
-      "airDate": "2026-11-04"
+      "ep": 8,
+      "airDate": "2026-11-11"
     },
     "nextAir": {
       "season": 2,
-      "ep": 8,
-      "airDate": "2026-11-11"
+      "ep": 9,
+      "airDate": "2026-12-02"
     },
     "watch": {
       "on": [
@@ -2394,14 +2399,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 11,
-      "ep": 12,
-      "airDate": "2026-11-04"
-    },
-    "nextAir": {
-      "season": 11,
       "ep": 13,
       "airDate": "2026-11-08"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
@@ -2434,7 +2435,9 @@
     },
     "nextAir": null,
     "watch": {
-      "on": [],
+      "on": [
+        "YouTube Free"
+      ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
     }
   },
@@ -2501,7 +2504,8 @@
         "AMC+ Roku Premium Channel",
         "AMC+",
         "Spectrum On Demand",
-        "The Roku Channel"
+        "The Roku Channel",
+        "Plex"
       ],
       "link": "https://www.themoviedb.org/tv/57276-turn-washington-s-spies/watch?locale=US"
     }
@@ -2549,7 +2553,7 @@
         "Netflix",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/218843/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/218843-qi-tsuno-da-zui-mo-shi-lu-no-si-qi-shi/watch?locale=US"
     }
   },
   "159": {
@@ -2900,7 +2904,7 @@
         "Crunchyroll",
         "Crunchyroll Amazon Channel"
       ],
-      "link": "https://www.themoviedb.org/tv/31724/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/31724-kodogiasu-fan-ni-norurushiyu/watch?locale=US"
     }
   },
   "181": {
@@ -3062,15 +3066,11 @@
   "190": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 2,
-      "ep": 8,
-      "airDate": "2024-10-03"
-    },
-    "nextAir": {
       "season": 3,
-      "ep": 1,
-      "airDate": "2026-11-11"
+      "ep": 8,
+      "airDate": "2026-11-24"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -3146,13 +3146,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 52,
-      "ep": 4,
-      "airDate": "2026-10-31"
+      "ep": 6,
+      "airDate": "2026-11-14"
     },
     "nextAir": {
       "season": 52,
-      "ep": 5,
-      "airDate": "2026-11-07"
+      "ep": 7,
+      "airDate": "2026-12-05"
     },
     "watch": {
       "on": [
@@ -3242,6 +3242,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/258902-english-teacher/watch?locale=US"
@@ -3413,13 +3414,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 5,
-      "airDate": "2026-11-04"
+      "ep": 6,
+      "airDate": "2026-11-11"
     },
     "nextAir": {
       "season": 6,
-      "ep": 6,
-      "airDate": "2026-11-11"
+      "ep": 7,
+      "airDate": "2026-12-02"
     },
     "watch": {
       "on": [
@@ -3700,8 +3701,7 @@
         "Philo",
         "MGM Plus Roku Premium Channel",
         "MGM Plus",
-        "Spectrum On Demand",
-        "The Roku Channel"
+        "Spectrum On Demand"
       ],
       "link": "https://www.themoviedb.org/tv/272418-robin-hood/watch?locale=US"
     }
@@ -3838,14 +3838,14 @@
   "237": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 5,
-      "ep": 8,
-      "airDate": "2025-06-29"
+      "season": 6,
+      "ep": 4,
+      "airDate": "2026-11-22"
     },
     "nextAir": {
       "season": 6,
-      "ep": 1,
-      "airDate": "2026-11-15"
+      "ep": 5,
+      "airDate": "2026-11-29"
     },
     "watch": {
       "on": [
@@ -3930,7 +3930,7 @@
         "Netflix",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/93405/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/93405-ojingeo-geim/watch?locale=US"
     }
   },
   "243": {
@@ -3967,14 +3967,14 @@
   "245": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 2,
-      "ep": 8,
-      "airDate": "2026-01-21"
+      "season": 3,
+      "ep": 2,
+      "airDate": "2026-11-20"
     },
     "nextAir": {
       "season": 3,
-      "ep": 1,
-      "airDate": "2026-11-20"
+      "ep": 3,
+      "airDate": "2026-11-27"
     },
     "watch": {
       "on": [
@@ -4066,7 +4066,7 @@
         "Crunchyroll Amazon Channel",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/80671/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/80671-hataraku-xi-bao/watch?locale=US"
     }
   },
   "251": {
@@ -4079,7 +4079,9 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Angel Studios"
+        "Amazon Prime Video",
+        "Angel Studios",
+        "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/256560-the-promised-land/watch?locale=US"
     }
@@ -4345,6 +4347,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "YouTube TV",
         "USA Network"
@@ -4683,7 +4686,6 @@
       "on": [
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
-        "The Roku Channel",
         "Amazon Prime Video Free with Ads",
         "Amazon MX Player"
       ],
@@ -4779,7 +4781,7 @@
         "Netflix",
         "Netflix Standard with Ads"
       ],
-      "link": "https://www.themoviedb.org/tv/84646/watch?locale=US"
+      "link": "https://www.themoviedb.org/tv/84646-hiromasuku/watch?locale=US"
     }
   },
   "297": {
@@ -4826,7 +4828,6 @@
     "watch": {
       "on": [
         "Netflix",
-        "Paramount Plus Essential",
         "Britbox Apple TV channel",
         "Paramount+ Amazon Channel",
         "AMC+ Amazon Channel",
@@ -5005,11 +5006,13 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Peacock Premium",
         "Philo",
         "YouTube TV",
         "Investigation Discovery",
         "HBO Max",
-        "Discovery +"
+        "Discovery +",
+        "Peacock Premium Plus"
       ],
       "link": "https://www.themoviedb.org/tv/245902-quiet-on-set-the-dark-side-of-kids-tv/watch?locale=US"
     }
@@ -5422,13 +5425,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 5,
-      "ep": 5,
-      "airDate": "2026-11-01"
+      "ep": 8,
+      "airDate": "2026-11-22"
     },
     "nextAir": {
       "season": 5,
-      "ep": 6,
-      "airDate": "2026-11-08"
+      "ep": 9,
+      "airDate": "2026-11-29"
     },
     "watch": {
       "on": [
