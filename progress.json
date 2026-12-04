@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T04:58:28.499Z",
+  "updatedAt": "2026-12-04T04:58:36.404Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -73,11 +73,11 @@
     },
     "117": {
       "season": 4,
-      "ep": 3,
-      "epsWatched": 28,
-      "lastWatched": "2026-11-20",
+      "ep": 4,
+      "epsWatched": 29,
+      "lastWatched": "2026-12-03",
       "dormant": false,
-      "updatedAt": "2026-11-20T05:40:18.939Z"
+      "updatedAt": "2026-12-04T04:58:34.676Z"
     },
     "137": {
       "ep": 7,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 117,
+      "title": "The Gilded Age",
+      "action": "watched",
+      "season": 4,
+      "ep": 4,
+      "at": "2026-12-04T04:58:34.676Z"
+    },
     {
       "id": 190,
       "title": "The Lord of the Rings: The Rings of Power",
