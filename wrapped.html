@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Your Year in TV</title>
+<title>TV Tracker Wrapped</title>
 <meta name="theme-color" content="#12141c">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -93,9 +93,9 @@ main{max-width:860px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top))
 <script src="wrapped.js"></script>
 <script>
 (function(){
-// ---------- The note on the last card (edit me before Christmas) ----------
+// ---------- The note on the last card ----------
 const FROM = new URLSearchParams(location.search).get('from') || 'Jonny';
-const NOTE = "Merry Christmas, Steph. Another year of shows on the couch together, and I wouldn't trade a single episode.";
+const NOTE = "Another year of shows on the couch together, Steph. I wouldn't trade a single episode.";
 
 // Same Worker and public key as index.html. Read only: this page never POSTs.
 const SYNC = { url:'https://steph-tv-tracker-sync.jonny-wilczynski.workers.dev/progress', key:'17a6060922fbcb9bea48c3a0efde3033' };
@@ -150,10 +150,10 @@ const sprite = (masked, scale) => Westley.svg(masked, scale);
 const sinceJuly = `<div class="small">Counted from your log, July 15 on.</div>`;
 const CARDS = [
   s => ({ c:['#3b2a63','#1b1e29'], html:`
-    <div class="gift">🎁</div>
-    <div class="kick">For Steph, from ${esc(FROM)}</div>
+    <div class="gift">📺</div>
+    <div class="kick">TV Tracker Wrapped</div>
     <h2>Your ${s.year} in TV</h2>
-    <p>Tap to open.</p>`, noTimer:true }),
+    <p>Tap to start.</p>`, noTimer:true }),
   s => ({ c:['#20324a','#12141c'], html:`
     <div class="speech rise">As you wish… let's look back.</div>
     ${sprite(false, 7)}
@@ -343,7 +343,7 @@ async function shareImage(){
   c.toBlob(async blob => {
     if(!blob) return;
     const file = new File([blob], `steph-tv-${S.year}.png`, { type:'image/png' });
-    try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:`My ${S.year} in TV` }); return; } }catch(e){ if(e.name==='AbortError') return; }
+    try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:`My ${S.year} TV Tracker Wrapped` }); return; } }catch(e){ if(e.name==='AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
