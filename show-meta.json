@@ -74,6 +74,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "Peacock Premium",
         "Peacock Premium Plus"
@@ -243,6 +244,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/4556-scrubs/watch?locale=US"
@@ -324,8 +326,7 @@
         "Philo",
         "AMC+ Roku Premium Channel",
         "YouTube TV",
-        "Netflix Standard with Ads",
-        "Pluto TV"
+        "Netflix Standard with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/1402-the-walking-dead/watch?locale=US"
     }
@@ -355,6 +356,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Peacock Premium",
         "Peacock Premium Plus"
       ],
@@ -514,6 +516,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "Mometu",
         "Tubi TV"
@@ -782,7 +785,11 @@
       "ep": 10,
       "airDate": "2025-11-18"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 5,
+      "ep": 1,
+      "airDate": "2027-03-30"
+    },
     "watch": {
       "on": [
         "Apple TV",
@@ -863,6 +870,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "Peacock Premium",
         "YouTube TV",
@@ -1011,7 +1019,11 @@
       "ep": 12,
       "airDate": "2025-12-28"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 3,
+      "ep": 13,
+      "airDate": "2027-01-09"
+    },
     "watch": {
       "on": [
         "Netflix",
@@ -1097,15 +1109,13 @@
     "watch": {
       "on": [
         "Netflix",
-        "Amazon Prime Video",
         "Philo",
         "AMC Plus Apple TV channel",
         "AMC+ Amazon Channel",
         "AMC+ Roku Premium Channel",
         "AMC+",
         "Spectrum On Demand",
-        "Netflix Standard with Ads",
-        "Amazon Prime Video with Ads"
+        "Netflix Standard with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/128904-dark-winds/watch?locale=US"
     }
@@ -1247,17 +1257,18 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 24,
-      "ep": 6,
-      "airDate": "2026-11-17"
+      "ep": 7,
+      "airDate": "2026-12-01"
     },
     "nextAir": {
       "season": 24,
-      "ep": 7,
-      "airDate": "2026-12-01"
+      "ep": 8,
+      "airDate": "2026-12-08"
     },
     "watch": {
       "on": [
         "Netflix",
+        "Disney Plus",
         "fuboTV",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
@@ -1312,10 +1323,8 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Netflix",
         "Amazon Prime Video",
         "Philo",
-        "Netflix Standard with Ads",
         "Amazon Prime Video with Ads",
         "Amazon Prime Video Free with Ads",
         "Amazon MX Player"
@@ -1333,6 +1342,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/4626-ugly-betty/watch?locale=US"
@@ -1411,6 +1421,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Disney Plus",
         "Hulu",
         "Amazon Prime Video with Ads"
       ],
@@ -1471,6 +1482,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/203178-not-dead-yet/watch?locale=US"
@@ -1884,13 +1896,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 4,
-      "ep": 4,
-      "airDate": "2026-11-22"
+      "ep": 5,
+      "airDate": "2026-11-29"
     },
     "nextAir": {
       "season": 4,
-      "ep": 5,
-      "airDate": "2026-11-29"
+      "ep": 6,
+      "airDate": "2026-12-06"
     },
     "watch": {
       "on": [
@@ -2298,13 +2310,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 8,
-      "airDate": "2026-11-11"
+      "ep": 9,
+      "airDate": "2026-12-02"
     },
     "nextAir": {
       "season": 2,
-      "ep": 9,
-      "airDate": "2026-12-02"
+      "ep": 10,
+      "airDate": "2026-12-09"
     },
     "watch": {
       "on": [
@@ -2436,6 +2448,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -2599,6 +2612,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Peacock Premium",
         "YouTube TV",
         "TBS",
@@ -2636,6 +2650,7 @@
     "watch": {
       "on": [
         "Netflix",
+        "fuboTV",
         "Netflix Standard with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/62688-supergirl/watch?locale=US"
@@ -2934,6 +2949,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Disney Plus",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
         "Paramount Plus Apple TV channel",
@@ -3414,16 +3430,17 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 6,
-      "airDate": "2026-11-11"
-    },
-    "nextAir": {
-      "season": 6,
       "ep": 7,
       "airDate": "2026-12-02"
     },
+    "nextAir": {
+      "season": 6,
+      "ep": 8,
+      "airDate": "2026-12-09"
+    },
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "fuboTV",
         "YouTube TV",
@@ -3773,6 +3790,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "The Roku Channel"
       ],
@@ -3839,13 +3857,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 4,
-      "airDate": "2026-11-22"
+      "ep": 5,
+      "airDate": "2026-11-29"
     },
     "nextAir": {
       "season": 6,
-      "ep": 5,
-      "airDate": "2026-11-29"
+      "ep": 6,
+      "airDate": "2026-12-06"
     },
     "watch": {
       "on": [
@@ -3968,13 +3986,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 3,
-      "ep": 2,
-      "airDate": "2026-11-20"
+      "ep": 6,
+      "airDate": "2026-12-04"
     },
     "nextAir": {
       "season": 3,
-      "ep": 3,
-      "airDate": "2026-11-27"
+      "ep": 7,
+      "airDate": "2026-12-11"
     },
     "watch": {
       "on": [
@@ -4072,11 +4090,15 @@
   "251": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 1,
-      "ep": 6,
-      "airDate": "2025-10-29"
+      "season": 2,
+      "ep": 1,
+      "airDate": "2026-12-03"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 2,
+      "ep": 2,
+      "airDate": "2026-12-11"
+    },
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -4702,6 +4724,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "fuboTV"
       ],
@@ -4944,6 +4967,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Disney Plus",
         "Hulu",
         "The Roku Channel"
       ],
@@ -5159,6 +5183,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Disney Plus",
         "Hulu",
         "Amazon Prime Video with Ads"
       ],
@@ -5361,7 +5386,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Netflix",
         "Amazon Prime Video",
         "fuboTV",
         "MGM+ Amazon Channel",
@@ -5369,7 +5393,6 @@
         "MGM Plus Roku Premium Channel",
         "MGM Plus",
         "Spectrum On Demand",
-        "Netflix Standard with Ads",
         "Amazon Prime Video with Ads",
         "Amazon Prime Video Free with Ads",
         "Amazon MX Player"
@@ -5425,13 +5448,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 5,
-      "ep": 8,
-      "airDate": "2026-11-22"
+      "ep": 9,
+      "airDate": "2026-11-29"
     },
     "nextAir": {
       "season": 5,
-      "ep": 9,
-      "airDate": "2026-11-29"
+      "ep": 10,
+      "airDate": "2026-12-13"
     },
     "watch": {
       "on": [
