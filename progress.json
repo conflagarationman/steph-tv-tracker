@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T04:28:49.801Z",
+  "updatedAt": "2026-12-06T05:22:46.286Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -180,11 +180,11 @@
     },
     "211": {
       "season": 6,
-      "ep": 6,
-      "epsWatched": 99,
-      "lastWatched": "2026-11-16",
+      "ep": 7,
+      "epsWatched": 100,
+      "lastWatched": "2026-12-06",
       "dormant": false,
-      "updatedAt": "2026-11-17T04:32:01.343Z"
+      "updatedAt": "2026-12-06T05:22:43.812Z"
     },
     "213": {
       "season": 6,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 211,
+      "title": "Abbott Elementary",
+      "action": "watched",
+      "season": 6,
+      "ep": 7,
+      "at": "2026-12-06T05:22:43.810Z"
+    },
     {
       "id": 3,
       "title": "Bluey (2018)",
