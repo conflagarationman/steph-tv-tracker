@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T05:05:47.019Z",
+  "updatedAt": "2026-12-07T05:05:52.067Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -88,11 +88,11 @@
     },
     "143": {
       "season": 2,
-      "ep": 8,
-      "epsWatched": 17,
-      "lastWatched": "2026-11-18",
+      "ep": 9,
+      "epsWatched": 18,
+      "lastWatched": "2026-12-07",
       "dormant": false,
-      "updatedAt": "2026-11-18T05:05:49.828Z"
+      "updatedAt": "2026-12-07T05:05:50.354Z"
     },
     "149": {
       "season": 11,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 143,
+      "title": "Scrubs (2026)",
+      "action": "watched",
+      "season": 2,
+      "ep": 9,
+      "at": "2026-12-07T05:05:50.353Z"
+    },
     {
       "id": 211,
       "title": "Abbott Elementary",
