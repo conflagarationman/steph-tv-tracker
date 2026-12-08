@@ -14,10 +14,10 @@ GitHub PAT and Cloudflare account are not documented beyond what's needed to wor
 
 | Branch/file | Holds | Notes |
 |---|---|---|
-| `main` | Code + static JSON (`shows.json`, `show-meta.json`, `posters.json`, `episode-counts.json`, `tmdb-map.json`) | A commit here rebuilds Pages. `shows.json` is a **frozen export** from her original TV Time import, not live data. |
+| `main` | Code + static JSON (`shows.json`, `show-meta.json`, `posters.json`, `episode-counts.json`, `tmdb-map.json`, `upcoming.json`) | A commit here rebuilds Pages. `shows.json` is a **frozen export** from her original TV Time import, not live data. |
 | `data` branch, `progress.json` | Her actual live progress | Deliberately kept off `main` so marking an episode doesn't trigger a Pages rebuild. |
 | `worker/` | Cloudflare Worker (`steph-tv-tracker-sync.jonny-wilczynski.workers.dev`) | The only thing holding the GitHub PAT. Read-merge-commit with sha-based optimistic locking, union-biased merge, tombstones for deletes. |
-| `scripts/check-new-seasons.mjs` | Daily GitHub Action | Refreshes posters/episode-counts/tmdb-map/new-releases. Shares `tmdb.mjs`. |
+| `scripts/check-new-seasons.mjs` | Daily GitHub Action | Refreshes posters/episode-counts/tmdb-map/show-meta and writes `upcoming.json`. Shares `tmdb.mjs`. |
 
 ## `progress.json` — override semantics, not a replacement record
 
@@ -143,7 +143,7 @@ so the three-place merge and the hub are untouched.
   are `null` (never invented). History is capped at 500 entries in the page and `worker/merge.mjs`; at
   her pace that starts dropping the oldest entries in about a year (raising it is a Worker change).
 - **Stale open tab.** When the tab becomes visible, regains focus or is restored from the bfcache and the
-  last refresh is an hour or more old, the page refetches the five static JSON files and runs the normal
+  last refresh is an hour or more old, the page refetches the six static JSON files and runs the normal
   sync pull. It skips while a dialog is open, keeps her scroll position (`renderKeepingPosition`), and
   fails quietly offline (retry no more than every 5 minutes).
 - **Resume / Drop.** Archived cards have Resume (a position-less one says Start watching); Drop lives in
@@ -193,3 +193,18 @@ The episode browser (browse past episodes per show — titles, synopses — not 
 position) has shipped: commit 6df7909 added the browser itself, commit 2ccf798 added the
 episode-title hover tooltip on the main show list. Both build on TMDB's `/tv/{id}/season/{n}`
 via the `/tmdb-lookup` Worker route, called on demand rather than pre-fetched for all 339 shows.
+
+## Coming up (calendar)
+
+`calendar.js` (DOM-free, `node --test calendar.test.mjs`) decides which of her shows have a new episode in
+the next two rolling weeks; `renderCalendar()` in `index.html` paints the card above Ready to watch (a
+7-day strip with posters, This week / Next week, tonight in gold with "New tonight", warm empty states).
+It follows shows she is watching and not on hold, plus Up next. Data: `upcoming.json` (nightly, every
+episode airing in the next 21 days, including shows she added, which the job reads from the data
+branch), else `show-meta.json` nextAir. Numbers and dates only, never episode titles or overviews.
+Display-only: no new synced field, the hub is untouched. `node scripts/calendar.browser.mjs [--shot dir]`
+checks it in Chromium offline.
+
+No subscribable .ics feed on purpose: it would need a fourth copy of the progress merge (or a new Worker
+route) to know which shows she follows, and it would publish her watchlist at a stable URL. Her
+progress is already public on the data branch, so it would not be a new leak, but that is Jonny's call.
