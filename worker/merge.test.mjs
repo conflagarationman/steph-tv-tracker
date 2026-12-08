@@ -1,4 +1,4 @@
-import { merge, pruneTombstones, emptyDoc } from './merge.mjs';
+import { merge, pruneTombstones, emptyDoc, HISTORY_CAP } from './merge.mjs';
 import assert from 'node:assert/strict';
 
 let pass = 0, fail = 0;
@@ -73,14 +73,15 @@ test('same show, different times are distinct events', () => {
 });
 
 test('history is capped so the payload cannot grow forever', () => {
-  const many = Array.from({ length: 600 }, (_, i) => ({ id: 1, at: new Date(Date.now() - i * 1000).toISOString() }));
-  assert.equal(merge({ history: many }, {}).history.length, 500);
+  const many = Array.from({ length: HISTORY_CAP + 100 }, (_, i) => ({ id: 1, at: new Date(Date.now() - i * 1000).toISOString() }));
+  assert.equal(merge({ history: many }, {}).history.length, HISTORY_CAP);
 });
 
 test('the cap keeps the newest entries, not the oldest', () => {
-  const many = Array.from({ length: 600 }, (_, i) => ({ id: i, at: new Date(2026, 0, 1, 0, 0, i).toISOString() }));
+  const n = HISTORY_CAP + 100;
+  const many = Array.from({ length: n }, (_, i) => ({ id: i, at: new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString() }));
   const m = merge({ history: many }, {});
-  assert.equal(m.history[0].id, 599, 'newest survives');
+  assert.equal(m.history[0].id, n - 1, 'newest survives');
   assert.ok(!m.history.some(h => h.id === 0), 'oldest is the one dropped');
 });
 

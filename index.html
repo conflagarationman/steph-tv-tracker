@@ -614,10 +614,13 @@ function todayStr(){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
+// Rows of history kept, newest first. Must equal HISTORY_CAP in worker/merge.mjs
+// (history-cap.test.mjs checks); docs/history-limit-plan.md explains why 2000.
+const HISTORY_CAP=2000;
 // Returns the entry's key so an undo can suppress exactly this one.
 function logHistory(entry){
   const h={...entry, at:nowIso()};
-  progress.history=[h, ...progress.history].slice(0,500);
+  progress.history=[h, ...progress.history].slice(0,HISTORY_CAP);
   saveProgress();
   return histKey(h);
 }

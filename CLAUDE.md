@@ -140,8 +140,8 @@ so the three-place merge and the hub are untouched.
   hub does not read `dormant`.
 - **Monthly pace.** `MONTHLY_PACE` is the export and ends 2026-07. Later months come from
   `progress.history` ('watched' entries, local time) via `TvLogic.paceFromHistory`: episodes only, hours
-  are `null` (never invented). History is capped at 500 entries in the page and `worker/merge.mjs`; at
-  her pace that starts dropping the oldest entries in about a year (raising it is a Worker change).
+  are `null` (never invented). History is capped at `HISTORY_CAP` (2000) entries in the page and `worker/merge.mjs`,
+  about three years at her pace (`docs/history-limit-plan.md`; `history-cap.test.mjs` keeps the two equal).
 - **Stale open tab.** When the tab becomes visible, regains focus or is restored from the bfcache and the
   last refresh is an hour or more old, the page refetches the five static JSON files and runs the normal
   sync pull. It skips while a dialog is open, keeps her scroll position (`renderKeepingPosition`), and
