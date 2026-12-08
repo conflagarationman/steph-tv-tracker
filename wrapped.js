@@ -63,6 +63,10 @@ var WrappedTV = (function () {
       if (seen[k] || removed[k]) return;
       seen[k] = 1; history.push(h);
     });
+    // Same rule as worker/merge.mjs: an auto-logged Jellyfin row gives way to her own tap on that episode.
+    var tapped = {};
+    history.forEach(function (h) { if (h.action === 'watched' && !h.src) tapped[h.id + ':' + h.season + ':' + h.ep] = 1; });
+    history = history.filter(function (h) { return !(h.src === 'jellyfin' && tapped[h.id + ':' + h.season + ':' + h.ep]); });
     function newer(x, y) {
       var out = {};
       [x || {}, y || {}].forEach(function (src) {
