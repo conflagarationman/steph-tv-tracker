@@ -1896,13 +1896,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 4,
-      "ep": 5,
-      "airDate": "2026-11-29"
+      "ep": 6,
+      "airDate": "2026-12-06"
     },
     "nextAir": {
       "season": 4,
-      "ep": 6,
-      "airDate": "2026-12-06"
+      "ep": 7,
+      "airDate": "2026-12-13"
     },
     "watch": {
       "on": [
@@ -3274,6 +3274,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -3856,13 +3857,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 5,
-      "airDate": "2026-11-29"
-    },
-    "nextAir": {
-      "season": 6,
       "ep": 6,
       "airDate": "2026-12-06"
+    },
+    "nextAir": {
+      "season": 7,
+      "ep": 1,
+      "airDate": "2028-03-31"
     },
     "watch": {
       "on": [
