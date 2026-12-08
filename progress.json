@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T04:16:39.129Z",
+  "updatedAt": "2026-12-08T04:16:41.916Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -136,11 +136,11 @@
     },
     "194": {
       "season": 52,
-      "ep": 5,
-      "epsWatched": 1014,
-      "lastWatched": "2026-11-09",
+      "ep": 6,
+      "epsWatched": 1015,
+      "lastWatched": "2026-12-07",
       "dormant": false,
-      "updatedAt": "2026-11-10T04:41:22.236Z"
+      "updatedAt": "2026-12-08T04:16:40.211Z"
     },
     "202": {
       "season": 4,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 194,
+      "title": "Saturday Night Live",
+      "action": "watched",
+      "season": 52,
+      "ep": 6,
+      "at": "2026-12-08T04:16:40.211Z"
+    },
     {
       "id": 143,
       "title": "Scrubs (2026)",
