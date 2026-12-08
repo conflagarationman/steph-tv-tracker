@@ -2649,7 +2649,6 @@
     "watch": {
       "on": [
         "Netflix",
-        "fuboTV",
         "Netflix Standard with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/62688-supergirl/watch?locale=US"
