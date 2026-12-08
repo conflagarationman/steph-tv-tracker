@@ -65,6 +65,12 @@ function mergeHistory(mine = [], theirs = [], removed = new Set()) {
     if (removed.has(k)) continue;
     seen.set(k, h);
   }
+  // A row Jellyfin auto-logged (src:'jellyfin') gives way to her own tap on the same episode:
+  // if a page that hadn't synced yet let her mark it by hand, keep her row and drop the
+  // automatic one, so the episode is in her log once. See autolog.mjs.
+  const epKey = (h) => `${h.id}:${h.season}:${h.ep}`;
+  const tapped = new Set([...seen.values()].filter((h) => h.action === 'watched' && !h.src).map(epKey));
+  for (const [k, h] of seen) if (h.src === 'jellyfin' && tapped.has(epKey(h))) seen.delete(k);
   // Newest first is what the panel renders; sort here so every device agrees on order.
   return [...seen.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, HISTORY_CAP);
 }

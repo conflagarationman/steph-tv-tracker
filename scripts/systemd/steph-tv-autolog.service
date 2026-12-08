@@ -1,0 +1,10 @@
+[Unit]
+Description=Steph's TV Log: mark episodes she finished in Jellyfin
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A copy, so switching branches in the repo clone never changes what runs. scripts/install-autolog.sh puts it there.
+ExecStart=/usr/bin/node %h/.local/lib/steph-tv-autolog/jellyfin-autolog.mjs
+# Keys: ~/.config/steph-tv-autolog/{jellyfin,autolog}.key (chmod 600). Never in this file.

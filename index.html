@@ -1372,7 +1372,7 @@ function renderHistoryPanel(){
     const dayHeader=day!==lastDay?`<div class="hist-day">${day===todayLabel?'Today':day}</div>`:'';
     lastDay=day;
     const when=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-    const label=(actionLabel[h.action]||(()=>h.action))(h);
+    const label=(actionLabel[h.action]||(()=>h.action))(h)+(h.src==='jellyfin'?' · from Jellyfin':'');
     return `${dayHeader}<div class="hist-row"><span class="hist-time">${when}</span><span class="hist-title">${esc(h.title)}</span><span class="hist-action">${esc(label)}</span></div>`;
   }).join('');
 }

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node merge.test.mjs && node index.test.mjs",
+    "test": "node merge.test.mjs && node index.test.mjs && node autolog.test.mjs",
     "deploy": "wrangler deploy"
   }
 }
