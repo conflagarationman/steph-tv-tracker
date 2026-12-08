@@ -76,6 +76,21 @@ it never taints). Shipped 2026-12-06; unlinked from `index.html`, Jonny sends he
 - Its service ranking is a copy of `canonicalService()`; drift only changes the Wrapped card.
 - Days run to 4 AM and are bucketed in America/New_York.
 
+## Coming up (calendar)
+
+`calendar.js` (DOM-free, `node --test calendar.test.mjs`) decides which of her shows have a new episode in
+the next two rolling weeks; `renderCalendar()` in `index.html` paints the card above Ready to watch (a
+7-day strip with posters, This week / Next week, tonight in gold with "New tonight", warm empty states).
+It follows shows she is watching and not on hold, plus Up next. Data: `upcoming.json` (nightly, every
+episode airing in the next 21 days, including shows she added, which the job reads from the data
+branch), else `show-meta.json` nextAir. Numbers and dates only, never episode titles or overviews.
+Display-only: no new synced field, the hub is untouched. `node scripts/calendar.browser.mjs [--shot dir]`
+checks it in Chromium offline.
+
+No subscribable .ics feed on purpose: it would need a fourth copy of the progress merge (or a new Worker
+route) to know which shows she follows, and it would publish her watchlist at a stable URL. Her
+progress is already public on the data branch, so it would not be a new leak, but that is Jonny's call.
+
 ## Koroks and Hestu
 
 `korok.js` is **loaded from game-tracker's live site** (`<script src="https://conflagarationman.github.io/game-tracker/korok.js">`
@@ -193,18 +208,3 @@ The episode browser (browse past episodes per show — titles, synopses — not 
 position) has shipped: commit 6df7909 added the browser itself, commit 2ccf798 added the
 episode-title hover tooltip on the main show list. Both build on TMDB's `/tv/{id}/season/{n}`
 via the `/tmdb-lookup` Worker route, called on demand rather than pre-fetched for all 339 shows.
-
-## Coming up (calendar)
-
-`calendar.js` (DOM-free, `node --test calendar.test.mjs`) decides which of her shows have a new episode in
-the next two rolling weeks; `renderCalendar()` in `index.html` paints the card above Ready to watch (a
-7-day strip with posters, This week / Next week, tonight in gold with "New tonight", warm empty states).
-It follows shows she is watching and not on hold, plus Up next. Data: `upcoming.json` (nightly, every
-episode airing in the next 21 days, including shows she added, which the job reads from the data
-branch), else `show-meta.json` nextAir. Numbers and dates only, never episode titles or overviews.
-Display-only: no new synced field, the hub is untouched. `node scripts/calendar.browser.mjs [--shot dir]`
-checks it in Chromium offline.
-
-No subscribable .ics feed on purpose: it would need a fourth copy of the progress merge (or a new Worker
-route) to know which shows she follows, and it would publish her watchlist at a stable URL. Her
-progress is already public on the data branch, so it would not be a new leak, but that is Jonny's call.
