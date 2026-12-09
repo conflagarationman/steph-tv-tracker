@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:09:10.616Z",
+  "updatedAt": "2026-12-09T06:09:18.547Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -136,11 +136,11 @@
     },
     "194": {
       "season": 52,
-      "ep": 6,
-      "epsWatched": 1015,
-      "lastWatched": "2026-12-07",
+      "ep": 7,
+      "epsWatched": 1016,
+      "lastWatched": "2026-12-09",
       "dormant": false,
-      "updatedAt": "2026-12-08T04:16:40.211Z"
+      "updatedAt": "2026-12-09T06:09:16.797Z"
     },
     "202": {
       "season": 4,
@@ -751,6 +751,14 @@
     }
   },
   "history": [
+    {
+      "id": 194,
+      "title": "Saturday Night Live",
+      "action": "watched",
+      "season": 52,
+      "ep": 7,
+      "at": "2026-12-09T06:09:16.797Z"
+    },
     {
       "id": 117,
       "title": "The Gilded Age",
