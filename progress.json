@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:09:18.547Z",
+  "updatedAt": "2026-12-09T06:09:24.550Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -55,6 +55,14 @@
       "lastWatched": "2026-07-14",
       "dormant": false,
       "updatedAt": "2026-07-16T14:23:16.350Z"
+    },
+    "63": {
+      "season": 6,
+      "ep": 1,
+      "epsWatched": 51,
+      "lastWatched": "2026-12-09",
+      "dormant": false,
+      "updatedAt": "2026-12-09T06:09:22.843Z"
     },
     "86": {
       "ep": 1,
@@ -751,6 +759,14 @@
     }
   },
   "history": [
+    {
+      "id": 63,
+      "title": "Only Murders in the Building",
+      "action": "watched",
+      "season": 6,
+      "ep": 1,
+      "at": "2026-12-09T06:09:22.843Z"
+    },
     {
       "id": 194,
       "title": "Saturday Night Live",
