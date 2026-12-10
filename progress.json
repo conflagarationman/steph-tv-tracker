@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T05:27:06.773Z",
+  "updatedAt": "2026-12-10T05:27:21.188Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -264,12 +264,12 @@
       "cm": 10
     },
     "287": {
-      "ep": 8,
-      "epsWatched": 18,
-      "lastWatched": "2026-10-03",
+      "ep": 1,
+      "epsWatched": 19,
+      "lastWatched": "2026-12-10",
       "dormant": false,
-      "updatedAt": "2026-10-04T01:42:40.120Z",
-      "season": 2
+      "updatedAt": "2026-12-10T05:27:19.457Z",
+      "season": 3
     },
     "298": {
       "season": 3,
@@ -759,6 +759,14 @@
     }
   },
   "history": [
+    {
+      "id": 287,
+      "title": "Dark",
+      "action": "watched",
+      "season": 3,
+      "ep": 1,
+      "at": "2026-12-10T05:27:19.456Z"
+    },
     {
       "id": 63,
       "title": "Only Murders in the Building",
