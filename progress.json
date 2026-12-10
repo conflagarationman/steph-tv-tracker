@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T04:35:41.305Z",
+  "updatedAt": "2026-12-10T04:35:44.824Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -58,11 +58,11 @@
     },
     "63": {
       "season": 6,
-      "ep": 1,
-      "epsWatched": 51,
+      "ep": 2,
+      "epsWatched": 52,
       "lastWatched": "2026-12-09",
       "dormant": false,
-      "updatedAt": "2026-12-09T06:09:22.843Z"
+      "updatedAt": "2026-12-10T04:35:43.101Z"
     },
     "86": {
       "ep": 1,
@@ -759,6 +759,14 @@
     }
   },
   "history": [
+    {
+      "id": 63,
+      "title": "Only Murders in the Building",
+      "action": "watched",
+      "season": 6,
+      "ep": 2,
+      "at": "2026-12-10T04:35:43.101Z"
+    },
     {
       "id": 63,
       "title": "Only Murders in the Building",
