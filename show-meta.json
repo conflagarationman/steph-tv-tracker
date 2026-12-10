@@ -772,7 +772,6 @@
       "on": [
         "Hulu",
         "Peacock Premium",
-        "Philo",
         "Peacock Premium Plus"
       ],
       "link": "https://www.themoviedb.org/tv/18347-community/watch?locale=US"
@@ -980,14 +979,14 @@
   "63": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 5,
-      "ep": 10,
-      "airDate": "2025-10-28"
+      "season": 6,
+      "ep": 2,
+      "airDate": "2026-12-08"
     },
     "nextAir": {
       "season": 6,
-      "ep": 1,
-      "airDate": "2026-12-08"
+      "ep": 3,
+      "airDate": "2026-12-15"
     },
     "watch": {
       "on": [
@@ -1257,13 +1256,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 24,
-      "ep": 7,
-      "airDate": "2026-12-01"
+      "ep": 8,
+      "airDate": "2026-12-08"
     },
     "nextAir": {
       "season": 24,
-      "ep": 8,
-      "airDate": "2026-12-08"
+      "ep": 9,
+      "airDate": "2027-01-12"
     },
     "watch": {
       "on": [
@@ -2310,14 +2309,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 9,
-      "airDate": "2026-12-02"
-    },
-    "nextAir": {
-      "season": 2,
       "ep": 10,
       "airDate": "2026-12-09"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Disney Plus",
@@ -3069,7 +3064,6 @@
       "on": [
         "Amazon Prime Video",
         "Peacock Premium",
-        "Philo",
         "Amazon Prime Video with Ads",
         "Peacock Premium Plus",
         "The Roku Channel"
@@ -3429,13 +3423,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 7,
-      "airDate": "2026-12-02"
+      "ep": 8,
+      "airDate": "2026-12-09"
     },
     "nextAir": {
       "season": 6,
-      "ep": 8,
-      "airDate": "2026-12-09"
+      "ep": 9,
+      "airDate": "2027-01-13"
     },
     "watch": {
       "on": [
