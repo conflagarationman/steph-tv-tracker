@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T04:56:03.640Z",
+  "updatedAt": "2026-12-11T04:56:09.102Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -188,11 +188,11 @@
     },
     "211": {
       "season": 6,
-      "ep": 7,
-      "epsWatched": 100,
-      "lastWatched": "2026-12-06",
+      "ep": 8,
+      "epsWatched": 101,
+      "lastWatched": "2026-12-10",
       "dormant": false,
-      "updatedAt": "2026-12-06T05:22:43.812Z"
+      "updatedAt": "2026-12-11T04:56:07.113Z"
     },
     "213": {
       "season": 6,
@@ -807,6 +807,14 @@
     }
   },
   "history": [
+    {
+      "id": 211,
+      "title": "Abbott Elementary",
+      "action": "watched",
+      "season": 6,
+      "ep": 8,
+      "at": "2026-12-11T04:56:07.112Z"
+    },
     {
       "id": 1796963106253,
       "title": "East of Eden",
