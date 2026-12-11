@@ -140,8 +140,8 @@ so the three-place merge and the hub are untouched.
   hub does not read `dormant`.
 - **Monthly pace.** `MONTHLY_PACE` is the export and ends 2026-07. Later months come from
   `progress.history` ('watched' entries, local time) via `TvLogic.paceFromHistory`: episodes only, hours
-  are `null` (never invented). History is capped at 500 entries in the page and `worker/merge.mjs`; at
-  her pace that starts dropping the oldest entries in about a year (raising it is a Worker change).
+  are `null` (never invented). History is capped at `HISTORY_CAP` (2000) entries in the page and `worker/merge.mjs`,
+  about three years at her pace (`docs/history-limit-plan.md`; `history-cap.test.mjs` keeps the two equal).
 - **Stale open tab.** When the tab becomes visible, regains focus or is restored from the bfcache and the
   last refresh is an hour or more old, the page refetches the five static JSON files and runs the normal
   sync pull. It skips while a dialog is open, keeps her scroll position (`renderKeepingPosition`), and
@@ -193,3 +193,24 @@ The episode browser (browse past episodes per show — titles, synopses — not 
 position) has shipped: commit 6df7909 added the browser itself, commit 2ccf798 added the
 episode-title hover tooltip on the main show list. Both build on TMDB's `/tv/{id}/season/{n}`
 via the `/tmdb-lookup` Worker route, called on demand rather than pre-fetched for all 339 shows.
+
+## Jellyfin auto-log
+
+When Steph (Jellyfin user `Steph.wilc`) finishes an episode in Jellyfin on Linux-beast, it marks
+itself watched here. Two halves:
+
+- `scripts/jellyfin-autolog.mjs` on Beast (systemd user timer every 15 min, installed by
+  `scripts/install-autolog.sh` as a copy under `~/.local/lib/steph-tv-autolog/`). Finds played
+  episodes, maps each to a tracker show by TMDB id (`tmdb-map.json`, or a custom show's
+  `tmdb.tmdbId`), waits 15 minutes after the episode ends, and POSTs to the Worker. Remembers
+  handled plays in `~/.local/state/steph-tv-autolog/seen.json`. `--dry-run` shows what it would send.
+- `POST /autolog` in the Worker (`worker/autolog.mjs`) decides, against the stored record: only
+  shows she is watching, only forward, never if she changed the show after the episode ended, never
+  an episode already in her history or one she undid. The override's `updatedAt` is the moment the
+  episode ended, so any later tap of hers wins the merge. Rows carry `src:'jellyfin'`, and the merge
+  (Worker and `wrapped.js`) drops such a row when she also tapped that episode: no duplicates.
+
+Keys live only in chmod-600 files Jonny places: `~/.config/steph-tv-autolog/jellyfin.key` (a Jellyfin
+API key) and `~/.config/steph-tv-autolog/autolog.key` (same value as the Worker secret `AUTOLOG_KEY`).
+The page only adds a "from Jellyfin" note to those rows in What you've watched. The hub doesn't read
+history, so nothing changes there.

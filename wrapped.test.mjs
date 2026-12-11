@@ -94,5 +94,15 @@ const nightOwl = W.compute({ shows, progress: { ...progress, history: Array.from
 t("all-night watching -> The Midnight Watcher, masked", nightOwl.persona.id === "night" && nightOwl.persona.mask === true);
 t("default year: January looks back", W.defaultYear(new Date("2027-01-15")) === 2026 && W.defaultYear(new Date("2026-12-25")) === 2026);
 
+// An auto-logged Jellyfin row gives way to her own tap on the same episode (same rule as worker/merge.mjs).
+{
+  const auto = { id: 7, action: "watched", season: 1, ep: 5, at: "2026-11-09T04:06:15Z", src: "jellyfin" };
+  const tap = { id: 7, action: "watched", season: 1, ep: 5, at: "2026-11-09T04:30:00Z" };
+  const solo = { id: 7, action: "watched", season: 1, ep: 6, at: "2026-11-10T04:00:00Z", src: "jellyfin" };
+  const m = W.mergeProgress({ history: [tap] }, { history: [auto, solo] });
+  t("jellyfin row yields to her tap", m.history.map((h) => h.at).join() === [tap.at, solo.at].join());
+}
+
 console.log(`${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);
+

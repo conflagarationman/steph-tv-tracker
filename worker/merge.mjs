@@ -48,6 +48,13 @@ function mergeKeyed(mine = {}, theirs = {}) {
 // Two devices can't produce the same (id, at) for different events.
 export const histKey = (h) => `${h.id}@${h.at}`;
 
+// How many history rows the record keeps, newest first. It was 500, which her ~43 rows a month
+// would have filled by mid-2027, cutting the start of 2027 out of next year's Wrapped. 2000 holds
+// roughly three years at her pace while a full sync stays near 5 ms of Worker CPU (the free plan
+// allows 10). Numbers and the alternatives: docs/history-limit-plan.md. index.html carries the
+// same number as HISTORY_CAP; history-cap.test.mjs fails if the two ever disagree.
+export const HISTORY_CAP = 2000;
+
 // Union both sides, then subtract anything undo removed. Without the subtraction a
 // deleted entry just comes back from whichever device hasn't heard about it yet.
 function mergeHistory(mine = [], theirs = [], removed = new Set()) {
@@ -58,8 +65,14 @@ function mergeHistory(mine = [], theirs = [], removed = new Set()) {
     if (removed.has(k)) continue;
     seen.set(k, h);
   }
+  // A row Jellyfin auto-logged (src:'jellyfin') gives way to her own tap on the same episode:
+  // if a page that hadn't synced yet let her mark it by hand, keep her row and drop the
+  // automatic one, so the episode is in her log once. See autolog.mjs.
+  const epKey = (h) => `${h.id}:${h.season}:${h.ep}`;
+  const tapped = new Set([...seen.values()].filter((h) => h.action === 'watched' && !h.src).map(epKey));
+  for (const [k, h] of seen) if (h.src === 'jellyfin' && tapped.has(epKey(h))) seen.delete(k);
   // Newest first is what the panel renders; sort here so every device agrees on order.
-  return [...seen.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 500);
+  return [...seen.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, HISTORY_CAP);
 }
 
 export function merge(mine, theirs) {
