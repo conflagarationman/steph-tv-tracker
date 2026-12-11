@@ -2443,6 +2443,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -3267,7 +3268,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -3462,13 +3462,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 2,
-      "airDate": "2026-10-29"
+      "ep": 4,
+      "airDate": "2026-12-10"
     },
     "nextAir": {
       "season": 6,
-      "ep": 3,
-      "airDate": "2026-12-10"
+      "ep": 5,
+      "airDate": "2027-01-21"
     },
     "watch": {
       "on": [
