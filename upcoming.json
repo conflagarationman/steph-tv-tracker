@@ -1,0 +1,181 @@
+{
+ "from": "2026-12-10",
+ "to": "2027-01-01",
+ "shows": {
+  "63": [
+   {
+    "season": 6,
+    "ep": 3,
+    "airDate": "2026-12-15"
+   },
+   {
+    "season": 6,
+    "ep": 4,
+    "airDate": "2026-12-15"
+   },
+   {
+    "season": 6,
+    "ep": 5,
+    "airDate": "2026-12-22"
+   },
+   {
+    "season": 6,
+    "ep": 6,
+    "airDate": "2026-12-29"
+   }
+  ],
+  "117": [
+   {
+    "season": 4,
+    "ep": 7,
+    "airDate": "2026-12-13"
+   },
+   {
+    "season": 4,
+    "ep": 8,
+    "airDate": "2026-12-20",
+    "type": "finale"
+   }
+  ],
+  "127": [
+   {
+    "season": 7,
+    "ep": 1,
+    "airDate": "2026-12-15"
+   },
+   {
+    "season": 7,
+    "ep": 2,
+    "airDate": "2026-12-15"
+   },
+   {
+    "season": 7,
+    "ep": 3,
+    "airDate": "2026-12-15"
+   },
+   {
+    "season": 7,
+    "ep": 4,
+    "airDate": "2026-12-15"
+   }
+  ],
+  "194": [
+   {
+    "season": 52,
+    "ep": 8,
+    "airDate": "2026-12-12"
+   },
+   {
+    "season": 52,
+    "ep": 9,
+    "airDate": "2026-12-19"
+   }
+  ],
+  "245": [
+   {
+    "season": 3,
+    "ep": 7,
+    "airDate": "2026-12-11"
+   },
+   {
+    "season": 3,
+    "ep": 8,
+    "airDate": "2026-12-11",
+    "type": "finale"
+   }
+  ],
+  "251": [
+   {
+    "season": 2,
+    "ep": 2,
+    "airDate": "2026-12-11"
+   },
+   {
+    "season": 2,
+    "ep": 3,
+    "airDate": "2026-12-18"
+   },
+   {
+    "season": 2,
+    "ep": 4,
+    "airDate": "2026-12-25"
+   },
+   {
+    "season": 2,
+    "ep": 5,
+    "airDate": "2027-01-01"
+   }
+  ],
+  "311": [
+   {
+    "season": 6,
+    "ep": 1,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 2,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 3,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 4,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 5,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 6,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 7,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 8,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 9,
+    "airDate": "2026-12-24"
+   },
+   {
+    "season": 6,
+    "ep": 10,
+    "airDate": "2026-12-24",
+    "type": "finale"
+   }
+  ],
+  "337": [
+   {
+    "season": 5,
+    "ep": 10,
+    "airDate": "2026-12-13"
+   },
+   {
+    "season": 5,
+    "ep": 11,
+    "airDate": "2026-12-20"
+   },
+   {
+    "season": 5,
+    "ep": 12,
+    "airDate": "2026-12-27",
+    "type": "finale"
+   }
+  ]
+ }
+}
