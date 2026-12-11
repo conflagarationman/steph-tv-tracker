@@ -370,6 +370,64 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   .recap-btn .recap-txt{display:none;}
   .recap-btn .recap-ico{display:inline;}
 }
+
+/* ─── Coming up (calendar.js decides, this paints) ───────────────────────────────────── */
+.cal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:0.9rem 0.9rem 0.8rem;margin-bottom:1.4rem;box-shadow:0 1px 2px var(--shadow);position:relative;overflow:hidden;}
+.cal::before{content:'';position:absolute;inset:0 0 auto 0;height:90px;background:radial-gradient(120% 90px at 15% 0,var(--badge-yellow-dim),transparent 70%);pointer-events:none;}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0.75rem;position:relative;}
+.cal-title{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.cal-title h2{font-family:'Poppins',sans-serif;font-size:1rem;font-weight:800;letter-spacing:-0.01em;display:flex;align-items:center;gap:7px;}
+.cal-title h2 .cal-ico{font-size:0.95rem;}
+.cal-sum{font-size:0.72rem;color:var(--muted);font-weight:600;}
+.cal-tabs{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;flex-shrink:0;}
+.cal-tab{background:none;border:none;color:var(--muted);font:inherit;font-size:0.7rem;font-weight:700;padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:background 0.15s,color 0.15s;}
+.cal-tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px var(--shadow);}
+.cal-tab:focus-visible,.cal-d:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;}
+.cal-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;position:relative;}
+.cal-d{background:var(--surface2);border:1px solid transparent;border-radius:12px;padding:7px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit;color:var(--text);min-width:0;transition:border-color 0.15s,transform 0.15s,background 0.15s;}
+.cal-d:hover{border-color:var(--border2);}
+.cal-dow{font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--dim);}
+.cal-num{font-family:'Poppins',sans-serif;font-size:1.05rem;font-weight:800;line-height:1;}
+.cal-thumbs{display:flex;justify-content:center;height:36px;align-items:center;margin-top:3px;}
+.cal-thumb{width:24px;height:36px;border-radius:5px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;font-size:0.7rem;font-weight:800;box-shadow:0 0 0 2px var(--surface2),0 2px 6px var(--shadow);flex-shrink:0;}
+.cal-thumb + .cal-thumb{margin-left:-11px;}
+.cal-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.cal-more{font-size:0.58rem;font-weight:800;color:var(--muted);margin-left:3px;}
+.cal-none{width:5px;height:5px;border-radius:50%;background:var(--border2);}
+.cal-d{position:relative;}
+.cal-num{position:relative;}
+.cal-star{position:absolute;top:-3px;right:-10px;font-size:0.55rem;font-style:normal;color:var(--purple);}
+.cal-d.is-today .cal-star{color:var(--chip-ink);}
+.cal-d.is-sel{background:var(--surface);border-color:var(--border2);box-shadow:0 4px 12px var(--shadow);transform:translateY(-1px);}
+.cal-d.is-sel .cal-thumb{box-shadow:0 0 0 2px var(--surface),0 2px 6px var(--shadow);}
+.cal-d.is-today{background:var(--badge-yellow);color:var(--chip-ink);}
+.cal-d.is-today .cal-dow{color:var(--chip-ink);opacity:0.75;}
+.cal-d.is-today .cal-thumb{box-shadow:0 0 0 2px var(--badge-yellow),0 2px 6px rgba(0,0,0,0.25);}
+.cal-d.is-today .cal-none{background:rgba(20,21,28,0.3);}
+.cal-d.is-today .cal-more{color:var(--chip-ink);}
+.cal-d.is-today.is-sel{border-color:var(--badge-yellow);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--badge-yellow),0 6px 16px var(--shadow);}
+.cal-day{margin-top:0.85rem;position:relative;}
+.cal-day-head{display:flex;align-items:baseline;gap:8px;margin-bottom:0.55rem;}
+.cal-day-name{font-family:'Poppins',sans-serif;font-size:0.82rem;font-weight:800;}
+.cal-day-date{font-size:0.7rem;color:var(--dim);font-weight:600;}
+.cal-list{display:flex;flex-direction:column;gap:7px;}
+.cal-ep{display:flex;align-items:center;gap:11px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:8px 10px 8px 8px;min-width:0;}
+.cal-ep .poster{width:40px;min-width:40px;height:58px;margin:0;border-radius:7px;font-size:1rem;}
+.cal-ep-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.cal-ep-title{font-family:'Poppins',sans-serif;font-size:0.84rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere;}
+.cal-ep-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:0.7rem;color:var(--muted);font-weight:700;}
+.cal-se{font-family:'Poppins',sans-serif;color:var(--text);}
+.cal-tag{font-size:0.58rem;font-weight:800;padding:2px 7px;border-radius:99px;letter-spacing:0.02em;}
+.cal-tag.prem{background:var(--purple-bg);color:var(--purple);}
+.cal-tag.fin{background:var(--red-bg);color:var(--red);}
+.cal-tag.behind{background:var(--surface);color:var(--dim);border:1px solid var(--border);}
+.cal-watch,.cal-watch .watch-link{display:flex;flex-wrap:wrap;gap:4px;}
+.cal-ep.tonight{background:linear-gradient(100deg,var(--badge-yellow-dim),transparent 65%),var(--surface2);border-color:var(--badge-yellow);box-shadow:0 0 0 1px var(--badge-yellow-dim),0 6px 18px var(--badge-yellow-dim);}
+.cal-new{align-self:flex-start;flex-shrink:0;background:var(--badge-yellow);color:var(--chip-ink);font-size:0.6rem;font-weight:800;padding:4px 8px;border-radius:99px;white-space:nowrap;letter-spacing:0.02em;box-shadow:0 2px 8px var(--badge-yellow-dim);}
+.cal-quiet{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px dashed var(--border2);border-radius:12px;padding:12px 12px;color:var(--muted);font-size:0.8rem;line-height:1.4;}
+.cal-quiet-ico{font-size:1.3rem;flex-shrink:0;}
+@media (max-width:380px){.cal-tab{padding:6px 7px;}.cal-strip{gap:3px;}.cal-thumb{width:21px;height:32px;}}
+@media (prefers-reduced-motion:reduce){.cal-d{transition:none;}.cal-d.is-sel{transform:none;}}
 </style>
 </head>
 <body>
@@ -403,6 +461,20 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 </div>
 
 <div id="default-sections">
+  <section class="cal" id="coming-up" aria-labelledby="cal-h" style="display:none">
+    <div class="cal-top">
+      <div class="cal-title">
+        <h2 id="cal-h"><span class="cal-ico" aria-hidden="true">🗓️</span>Coming up</h2>
+        <span class="cal-sum" id="cal-sum"></span>
+      </div>
+      <div class="cal-tabs" role="tablist" aria-label="Which week">
+        <button type="button" class="cal-tab" role="tab" id="cal-tab-0" aria-selected="true" onclick="calWeek(0)">This week</button>
+        <button type="button" class="cal-tab" role="tab" id="cal-tab-1" aria-selected="false" onclick="calWeek(1)">Next week</button>
+      </div>
+    </div>
+    <div class="cal-strip" id="cal-strip" role="group" aria-label="Days"></div>
+    <div class="cal-day" id="cal-day" aria-live="polite"></div>
+  </section>
   <h2 class="slabel"><span class="dot" aria-hidden="true"></span>Ready to watch <span class="count" id="now-count"></span></h2>
   <div class="show-list grid" id="now"></div>
   <h2 class="slabel"><span class="dot" aria-hidden="true"></span>Up next</h2>
@@ -498,6 +570,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 
 <script src="westley.js"></script>
 <script src="tvlogic.js"></script>
+<script src="calendar.js"></script>
 <script src="family-auth.js"></script>
 <script>
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -989,6 +1062,9 @@ let SHOW_META={};
 // title-search round trip. Original 339 shows only — custom shows keep their tmdbId on
 // progress.customShows[id].tmdb instead (see getTmdbId below).
 let TMDB_MAP={};
+// upcoming.json: every episode airing in the next three weeks (nightly job). Optional: without it
+// the calendar falls back to SHOW_META's single nextAir per show.
+let UPCOMING={};
 
 // ─── Real viewing-history stats, pulled from TV Time's own cached stats +
 // historical timeframe counters (not derived/guessed) ──────────────────────
@@ -1545,6 +1621,58 @@ function renderResults(pools,allShows){
 // The stat/legend rows and the cards carry live counts, so they have to be rebuilt via
 // innerHTML — which silently drops keyboard focus back to the top of the document.
 // Elements worth returning to are tagged data-fkey; this puts focus back afterwards.
+// ─── Coming up ─────────────────────────────────────────
+// Two rolling weeks of new episodes for the shows she follows (TvCalendar in calendar.js). Opens on
+// tonight if anything airs, else the next busy day; the week and day she picked hold across renders.
+let calState={week:0,day:null};
+function calThumb(e){
+  const color=posterColor(e.t), path=POSTERS[e.id];
+  const letter=(e.t.match(/[A-Za-z0-9]/)||['#'])[0].toUpperCase();
+  const img=path?`<img src="https://image.tmdb.org/t/p/w92${path}" width="24" height="36" alt="" onerror="this.style.display='none'">`:'';
+  return `<span class="cal-thumb" style="background:${color}30;color:${color}">${letter}${img}</span>`;
+}
+function calEpisodeRow(e,isToday,byId){
+  const g=byId[e.id]||{id:e.id,t:e.t};
+  const watch=watchEl(g);
+  const tags=[e.premiere?(e.season===1?'<span class="cal-tag prem">Series premiere</span>':'<span class="cal-tag prem">Season premiere</span>'):'',
+    e.finale?'<span class="cal-tag fin">Season finale</span>':'',
+    e.behind?`<span class="cal-tag behind">you're on S${g.season}</span>`:''].join('');
+  return `<div class="cal-ep${isToday?' tonight':''}">${posterEl(g)}<div class="cal-ep-body"><div class="cal-ep-title">${esc(e.t)}</div><div class="cal-ep-meta"><span class="cal-se">S${e.season} · E${e.ep}</span>${tags}</div>${watch?`<div class="cal-watch">${watch}</div>`:''}</div>${isToday?'<span class="cal-new">✨ New tonight</span>':''}</div>`;
+}
+function renderCalendar(){
+  const box=document.getElementById('coming-up');
+  if(!box) return;
+  const shows=liveShows(), byId={};
+  shows.forEach(g=>{ byId[g.id]=g; });
+  const wks=TvCalendar.weeks({shows,upcoming:UPCOMING,meta:SHOW_META,counts:EPISODE_COUNTS,today:todayStr()});
+  const any=wks[0].some(d=>d.items.length)||wks[1].some(d=>d.items.length);
+  // Nothing in either week: the whole card would be two empty strips, so it steps aside.
+  box.style.display=any?'':'none';
+  if(!any) return;
+  const week=wks[calState.week];
+  if(calState.day==null||calState.day>6) calState.day=TvCalendar.firstBusy(week);
+  [0,1].forEach(i=>document.getElementById('cal-tab-'+i).setAttribute('aria-selected',String(i===calState.week)));
+  const sum=TvCalendar.summary(week);
+  document.getElementById('cal-sum').textContent=/quiet/i.test(sum)?sum:sum+(calState.week?' next week':' this week');
+  document.getElementById('cal-strip').innerHTML=week.map((d,i)=>{
+    const n=d.items.length, shown=d.items.slice(0,2);
+    const thumbs=n?shown.map(calThumb).join('')+(n>2?`<span class="cal-more">+${n-2}</span>`:''):'<span class="cal-none"></span>';
+    const name=d.isToday?'Today':d.dow;
+    const label=`${d.label}: ${n?n+' new episode'+(n===1?'':'s'):'nothing new'}`;
+    const prem=d.items.some(e=>e.premiere);
+    return `<button type="button" class="cal-d${d.isToday?' is-today':''}${i===calState.day?' is-sel':''}" aria-pressed="${i===calState.day}" aria-label="${esc(label)}" onclick="calPick(${i})"><span class="cal-dow">${name}</span><span class="cal-num">${d.dayNum}${prem?'<i class="cal-star" aria-hidden="true">✦</i>':''}</span><span class="cal-thumbs">${thumbs}</span></button>`;
+  }).join('');
+  const d=week[calState.day];
+  const head=`<div class="cal-day-head"><span class="cal-day-name">${d.isToday?'Tonight':d.isTomorrow?'Tomorrow':fullDow(d.dow)}</span><span class="cal-day-date">${d.month} ${d.dayNum}</span></div>`;
+  const body=d.items.length
+    ?`<div class="cal-list">${d.items.map(e=>calEpisodeRow(e,d.isToday,byId)).join('')}</div>`
+    :`<div class="cal-quiet"><span class="cal-quiet-ico" aria-hidden="true">${week.some(x=>x.items.length)?'🍿':'🌙'}</span><span>${week.some(x=>x.items.length)?TvCalendar.quietLine(d.date):TvCalendar.QUIET_WEEK}</span></div>`;
+  document.getElementById('cal-day').innerHTML=head+body;
+}
+function fullDow(dow){ return {Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'}[dow]||dow; }
+function calWeek(i){ calState.week=i; calState.day=null; renderCalendar(); }
+function calPick(i){ calState.day=i; renderCalendar(); }
+
 function render(){
   const el=document.activeElement;
   const fkey=el&&el.dataset?el.dataset.fkey:null;
@@ -1567,6 +1695,7 @@ function render(){
   if(next) next.focus({preventScroll:true});
 }
 function renderAll(){
+  renderCalendar();
   const shows=liveShows();
   let watching=shows.filter(g=>g.s==='watching');
   const queue=shows.filter(g=>g.s==='queue');
@@ -1881,9 +2010,9 @@ const STALE_MS=60*60*1000, RETRY_MS=5*60*1000;
 let lastRefresh=Date.now(), lastRefreshTry=0, refreshing=false;
 const fetchJson=(url,fallback)=>fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():fallback).catch(()=>fallback);
 async function refreshData(){
-  const [showsData,postersData,episodeCountsData,metaData,tmdbMapData]=await Promise.all([
+  const [showsData,postersData,episodeCountsData,metaData,tmdbMapData,upcomingData]=await Promise.all([
     fetchJson('shows.json',null),fetchJson('posters.json',null),fetchJson('episode-counts.json',null),
-    fetchJson('show-meta.json',null),fetchJson('tmdb-map.json',null)
+    fetchJson('show-meta.json',null),fetchJson('tmdb-map.json',null),fetchJson('upcoming.json',null)
   ]);
   // shows.json is the one that must arrive intact; the rest keep their old copy if they didn't.
   if(!Array.isArray(showsData)) throw new Error('shows.json unavailable');
@@ -1892,6 +2021,7 @@ async function refreshData(){
   if(episodeCountsData) EPISODE_COUNTS=episodeCountsData;
   if(metaData) SHOW_META=metaData;
   if(tmdbMapData) TMDB_MAP=tmdbMapData;
+  if(upcomingData) UPCOMING=upcomingData;
   hydrateCustomTmdbData();
 }
 async function refreshIfStale(){
@@ -2102,13 +2232,15 @@ Promise.all([
   fetch('posters.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
   fetch('episode-counts.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
   fetch('show-meta.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
-  fetch('tmdb-map.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
-]).then(([showsData,postersData,episodeCountsData,metaData,tmdbMapData])=>{
+  fetch('tmdb-map.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
+  fetch('upcoming.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
+]).then(([showsData,postersData,episodeCountsData,metaData,tmdbMapData,upcomingData])=>{
   SH=showsData;
   POSTERS=postersData;
   EPISODE_COUNTS=episodeCountsData;
   SHOW_META=metaData;
   TMDB_MAP=tmdbMapData;
+  UPCOMING=upcomingData;
   hydrateCustomTmdbData();
   lastRefresh=Date.now();
   render();

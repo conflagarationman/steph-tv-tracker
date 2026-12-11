@@ -1,7 +1,7 @@
 // Covers the matching heuristic's documented edge cases (each one a real false-positive/
 // false-negative caught in production, per tmdb.mjs's own comments) so a future tweak can't
 // silently reintroduce them, plus the lookupShow pipeline shape used by both callers.
-import { nameMatches, plausible, parseTitleYear, watchProviders, lookupShow, lookupEpisodes } from './tmdb.mjs';
+import { nameMatches, plausible, parseTitleYear, watchProviders, lookupShow, lookupEpisodes, upcomingEpisodes } from './tmdb.mjs';
 import assert from 'node:assert/strict';
 
 let pass = 0, fail = 0;
@@ -149,6 +149,21 @@ await testAsync('lookupEpisodes returns an empty list for a season TMDB has no d
   stubFetch(async () => new Response(JSON.stringify({ 'season/1': null }), { status: 200 }));
   const result = await lookupEpisodes(42, ['1'], 'fake-key');
   assert.deepEqual(result['1'], []);
+});
+
+test('upcomingEpisodes keeps the window, numbers and dates only, and finale types', () => {
+  const season = { episodes: [
+    { season_number: 6, episode_number: 1, air_date: '2026-12-01', name: 'Spoiler', overview: 'x' },
+    { season_number: 6, episode_number: 2, air_date: '2026-12-08', name: 'Spoiler', overview: 'x', episode_type: 'standard' },
+    { season_number: 6, episode_number: 3, air_date: '2026-12-15', episode_type: 'finale' },
+    { season_number: 6, episode_number: 4, air_date: null },
+    { season_number: 6, episode_number: 5, air_date: '2027-01-30' }
+  ] };
+  assert.deepEqual(upcomingEpisodes(season, '2026-12-07', '2026-12-29'), [
+    { season: 6, ep: 2, airDate: '2026-12-08' },
+    { season: 6, ep: 3, airDate: '2026-12-15', type: 'finale' }
+  ]);
+  assert.deepEqual(upcomingEpisodes(null, '2026-12-07', '2026-12-29'), []);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);
