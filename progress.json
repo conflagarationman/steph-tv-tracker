@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T04:25:08.175Z",
+  "updatedAt": "2026-12-11T04:25:10.876Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -333,6 +333,14 @@
       "lastWatched": "2026-11-29",
       "dormant": false,
       "updatedAt": "2026-11-30T04:17:23.653Z"
+    },
+    "1796963106253": {
+      "season": 1,
+      "ep": 2,
+      "epsWatched": 2,
+      "lastWatched": "2026-12-10",
+      "dormant": false,
+      "updatedAt": "2026-12-11T04:25:09.144Z"
     }
   },
   "customShows": {
@@ -799,6 +807,14 @@
     }
   },
   "history": [
+    {
+      "id": 1796963106253,
+      "title": "East of Eden",
+      "action": "watched",
+      "season": 1,
+      "ep": 2,
+      "at": "2026-12-11T04:25:09.144Z"
+    },
     {
       "id": 1796963106253,
       "title": "East of Eden",
