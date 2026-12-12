@@ -3979,14 +3979,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 3,
-      "ep": 6,
-      "airDate": "2026-12-04"
-    },
-    "nextAir": {
-      "season": 3,
-      "ep": 7,
+      "ep": 8,
       "airDate": "2026-12-11"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
@@ -4084,13 +4080,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 1,
-      "airDate": "2026-12-03"
+      "ep": 2,
+      "airDate": "2026-12-11"
     },
     "nextAir": {
       "season": 2,
-      "ep": 2,
-      "airDate": "2026-12-11"
+      "ep": 3,
+      "airDate": "2026-12-18"
     },
     "watch": {
       "on": [
