@@ -934,7 +934,11 @@
       "ep": 8,
       "airDate": "2026-02-03"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 3,
+      "ep": 1,
+      "airDate": "2027-06-21"
+    },
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -3155,13 +3159,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 52,
-      "ep": 7,
-      "airDate": "2026-12-05"
+      "ep": 8,
+      "airDate": "2026-12-12"
     },
     "nextAir": {
       "season": 52,
-      "ep": 8,
-      "airDate": "2026-12-12"
+      "ep": 9,
+      "airDate": "2026-12-19"
     },
     "watch": {
       "on": [
