@@ -623,11 +623,13 @@ let overrides=progress.overrides;
 // a guard so a slow sync response can't clobber an edit that landed after the request went
 // out. Kept off the progress object on purpose: the server's merge logic has no idea what to
 // do with a field it doesn't recognize.
-let lastLocalEdit=0;
+let lastLocalEdit=0,syncPending=false;
 function saveProgress(){
   progress.overrides=overrides;
-  lastLocalEdit=Date.now();
+  lastLocalEdit=Math.max(Date.now(),lastLocalEdit+1);
+  syncPending=true;
   try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress)); localStorage.removeItem(VIEW_COPY_KEY); }catch(e){}
+  if(FamilyAuth.canWrite()) setSyncState('saving');
   queueSync();
 }
 
@@ -1902,32 +1904,35 @@ async function pullOnly(){
     setSyncState('offline');
   }
 }
-async function pushSync(){
+async function pushSync(background=false){
   if(!SYNC.url) return;
   if(!FamilyAuth.canWrite()) return pullOnly();
   if(syncing){ syncAgain=true; return; }
+  clearTimeout(syncTimer);
   syncing=true;
   setSyncState('saving');
-  // Snapshot before the request goes out. If another tap edits progress (and bumps
-  // lastLocalEdit) while this request is in flight, the response below reflects a merge
-  // that doesn't include that tap — adopting it would silently roll it back. The edit isn't
-  // lost either way: saveProgress() already queued its own sync, this just skips adopting a
-  // now-stale response instead of overwriting newer local state with it.
+  // A response that predates another tap can't replace or acknowledge that edit.
   const requestEditTime=lastLocalEdit;
   try{
+    const body=JSON.stringify(progress);
     const res=await fetch(SYNC.url,{
       method:'POST',
+      // Keep the existing fallback to a normal POST for large progress files.
+      keepalive:background&&body.length<60000,
       headers:FamilyAuth.headers({'Content-Type':'application/json','X-Sync-Key':SYNC.key}),
-      body:JSON.stringify(progress)
+      body
     });
     if(res.status===401||res.status===403){ FamilyAuth.locked(); syncing=false; return pullOnly(); }
     if(!res.ok) throw new Error('sync '+res.status);
     const merged=await res.json();
-    if(lastLocalEdit<=requestEditTime) adoptProgress(merged);
+    if(lastLocalEdit!==requestEditTime){ syncAgain=true; return; }
+    adoptProgress(merged);
+    // Returning during the save can queue a retry that is no longer needed.
+    if(syncPending) syncAgain=false;
+    syncPending=false;
     setSyncState('saved');
   }catch(e){
-    // Offline or the Worker is down: her data is still in localStorage and the next
-    // change (or the next load) retries. Never surface this as lost.
+    // Local edits stay pending for the next return to the app, change or reload.
     console.warn('sync failed, will retry',e);
     setSyncState('offline');
   }finally{
@@ -1943,19 +1948,8 @@ function queueSync(){
 // Marking an episode and immediately switching apps is the normal case on a phone, so
 // don't let a pending debounce be the thing that loses it.
 function flushSync(){
-  if(!SYNC.url||syncing) return;
-  clearTimeout(syncTimer);
-  const body=JSON.stringify(progress);
-  // keepalive caps the body at 64KB; past that it would fail silently, so fall through
-  // to a normal request and accept it may be cut short — the next load re-syncs anyway.
-  try{
-    fetch(SYNC.url,{
-      method:'POST',
-      keepalive:body.length<60000,
-      headers:{'Content-Type':'application/json','X-Sync-Key':SYNC.key},
-      body
-    });
-  }catch(e){}
+  if(!syncPending||syncing||!FamilyAuth.canWrite()) return;
+  pushSync(true);
 }
 // Fire-and-forget, called right after a custom show is saved: looks it up on TMDB via the
 // Worker (which holds the API key — the page never does) and caches whatever it finds on
@@ -1987,7 +1981,10 @@ async function enrichCustomShow(id,title){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden') flushSync();
-  else refreshIfStale();
+  else{
+    if(syncPending&&FamilyAuth.canWrite()) pushSync();
+    refreshIfStale();
+  }
 });
 window.addEventListener('pagehide',flushSync);
 window.addEventListener('focus',refreshIfStale);
