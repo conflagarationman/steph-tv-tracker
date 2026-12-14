@@ -762,7 +762,9 @@ function nextEpisode(g){
   const counts=EPISODE_COUNTS[g.id];
   const len=counts&&counts[g.season];
   // For custom shows she switches seasons with Edit if the next count is missing.
-  const roll=len&&g.ep>=len&&(!g.custom||counts[g.season+1]);
+  // A fresh calendar entry later in her current season beats a stale count.
+  const roll=len&&g.ep>=len&&(!g.custom||(counts[g.season+1]&&
+    !customAirDates(g).some(e=>e.season===g.season&&e.ep>g.ep)));
   return roll?{season:g.season+1,ep:1}:{season:g.season,ep:(g.ep||0)+1};
 }
 // Batch counts include announced episodes, so check lastAired and nextAir. Custom shows

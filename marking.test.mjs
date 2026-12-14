@@ -202,3 +202,16 @@ test('waiting at the custom count stays active and watchable past the 45-day cut
     assert.equal(!!behind.current().dormant, days > 45);
   }
 });
+
+test('a fresh calendar episode in the current season stops a stale count from rolling over', () => {
+  const tmdb = { ...snapshot, epCounts: { 1: 4, 2: 8 } };
+  for (const [airDate, expected] of [['2026-12-15', [1, 4]], ['2026-12-13', [1, 5]]]) {
+    const app = tracker({ tmdb, upcoming: calendar({ season: 1, ep: 5, airDate }) });
+    assert.deepEqual(Object.values(app.nextEpisode(app.current())), [1, 5]);
+    app.markWatched(id);
+    assert.deepEqual([app.current().season, app.current().ep], expected);
+  }
+  const app = tracker({ tmdb, upcoming: calendar() });
+  app.markWatched(id);
+  assert.deepEqual([app.current().season, app.current().ep], [2, 1]);
+});
