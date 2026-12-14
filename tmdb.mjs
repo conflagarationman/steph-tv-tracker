@@ -117,6 +117,19 @@ export async function lookupEpisodes(tmdbId, seasonNums, apiKey) {
   return result;
 }
 
+// Episodes of one TMDB season that air on [from, to] (YYYY-MM-DD, inclusive), for the "Coming up"
+// calendar. Numbers, dates and TMDB's episode_type only: no titles or overviews, so the calendar
+// can never spoil anything.
+export function upcomingEpisodes(season, from, to) {
+  return ((season && season.episodes) || [])
+    .filter((e) => e.air_date && e.air_date >= from && e.air_date <= to && e.season_number > 0)
+    .map((e) => {
+      const out = { season: e.season_number, ep: e.episode_number, airDate: e.air_date };
+      if (e.episode_type === 'finale' || e.episode_type === 'mid_season') out.type = e.episode_type;
+      return out;
+    });
+}
+
 // Full pipeline for one title: find it, then pull poster/episode-counts/status/watch data —
 // the same shape check-new-seasons.mjs writes per-show, but for a single on-demand lookup
 // rather than a batch. Returns null-poster/no-match fields rather than throwing when TMDB

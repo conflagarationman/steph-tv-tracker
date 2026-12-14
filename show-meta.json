@@ -772,7 +772,6 @@
       "on": [
         "Hulu",
         "Peacock Premium",
-        "Philo",
         "Peacock Premium Plus"
       ],
       "link": "https://www.themoviedb.org/tv/18347-community/watch?locale=US"
@@ -935,7 +934,11 @@
       "ep": 8,
       "airDate": "2026-02-03"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 3,
+      "ep": 1,
+      "airDate": "2027-06-21"
+    },
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -980,14 +983,14 @@
   "63": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 5,
-      "ep": 10,
-      "airDate": "2025-10-28"
+      "season": 6,
+      "ep": 2,
+      "airDate": "2026-12-08"
     },
     "nextAir": {
       "season": 6,
-      "ep": 1,
-      "airDate": "2026-12-08"
+      "ep": 3,
+      "airDate": "2026-12-15"
     },
     "watch": {
       "on": [
@@ -1257,13 +1260,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 24,
-      "ep": 7,
-      "airDate": "2026-12-01"
+      "ep": 8,
+      "airDate": "2026-12-08"
     },
     "nextAir": {
       "season": 24,
-      "ep": 8,
-      "airDate": "2026-12-08"
+      "ep": 9,
+      "airDate": "2027-01-12"
     },
     "watch": {
       "on": [
@@ -2310,14 +2313,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 9,
-      "airDate": "2026-12-02"
-    },
-    "nextAir": {
-      "season": 2,
       "ep": 10,
       "airDate": "2026-12-09"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Disney Plus",
@@ -2448,6 +2447,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -2649,7 +2649,6 @@
     "watch": {
       "on": [
         "Netflix",
-        "fuboTV",
         "Netflix Standard with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/62688-supergirl/watch?locale=US"
@@ -3070,7 +3069,6 @@
       "on": [
         "Amazon Prime Video",
         "Peacock Premium",
-        "Philo",
         "Amazon Prime Video with Ads",
         "Peacock Premium Plus",
         "The Roku Channel"
@@ -3161,13 +3159,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 52,
-      "ep": 7,
-      "airDate": "2026-12-05"
+      "ep": 8,
+      "airDate": "2026-12-12"
     },
     "nextAir": {
       "season": 52,
-      "ep": 8,
-      "airDate": "2026-12-12"
+      "ep": 9,
+      "airDate": "2026-12-19"
     },
     "watch": {
       "on": [
@@ -3274,7 +3272,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -3430,13 +3427,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 7,
-      "airDate": "2026-12-02"
+      "ep": 8,
+      "airDate": "2026-12-09"
     },
     "nextAir": {
       "season": 6,
-      "ep": 8,
-      "airDate": "2026-12-09"
+      "ep": 9,
+      "airDate": "2027-01-13"
     },
     "watch": {
       "on": [
@@ -3469,13 +3466,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 2,
-      "airDate": "2026-10-29"
+      "ep": 4,
+      "airDate": "2026-12-10"
     },
     "nextAir": {
       "season": 6,
-      "ep": 3,
-      "airDate": "2026-12-10"
+      "ep": 5,
+      "airDate": "2027-01-21"
     },
     "watch": {
       "on": [
@@ -3986,14 +3983,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 3,
-      "ep": 6,
-      "airDate": "2026-12-04"
-    },
-    "nextAir": {
-      "season": 3,
-      "ep": 7,
+      "ep": 8,
       "airDate": "2026-12-11"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
@@ -4091,13 +4084,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 1,
-      "airDate": "2026-12-03"
+      "ep": 2,
+      "airDate": "2026-12-11"
     },
     "nextAir": {
       "season": 2,
-      "ep": 2,
-      "airDate": "2026-12-11"
+      "ep": 3,
+      "airDate": "2026-12-18"
     },
     "watch": {
       "on": [

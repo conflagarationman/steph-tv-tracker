@@ -1,11 +1,15 @@
 import fs from 'node:fs/promises';
-import { findTmdbId, watchProviders, parseTitleYear, plausible, tmdbGet } from '../tmdb.mjs';
+import { findTmdbId, watchProviders, parseTitleYear, plausible, tmdbGet, upcomingEpisodes } from '../tmdb.mjs';
 
 // Matches every show in shows.json to a TMDB id (cached in tmdb-map.json so repeat runs
 // only search once per show), then writes what TMDB knows about each one:
 //   posters.json         id -> poster_path, for real thumbnails
 //   episode-counts.json  id -> {season: episodeCount}, so "watched next" rolls over
 //   show-meta.json       id -> {status, lastAired, nextAir}
+//   upcoming.json        {from, to, shows: {id: [{season, ep, airDate, type?}]}}: every episode
+//                        airing in the next UPCOMING_DAYS, for the page's "Coming up" calendar.
+//                        Covers the shows she added herself too (read from the data branch),
+//                        since their show-meta snapshot is never refreshed.
 //
 // show-meta.json is what lets the page tell "this show has ENDED" apart from "she's
 // caught up and the next episode hasn't aired yet" — without it we offered to
@@ -29,6 +33,23 @@ if (!API_KEY) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const UPCOMING_DAYS = 21;
+const PROGRESS_URL = 'https://raw.githubusercontent.com/conflagarationman/steph-tv-tracker/data/progress.json';
+const day = (offset) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+// Yesterday as the floor: an airDate is the US broadcast date, and this runs at 13:00 UTC.
+const UP_FROM = day(-1);
+const UP_TO = day(UPCOMING_DAYS);
+
+// One extra TMDB call, only for a show whose next episode lands inside the window.
+async function upcomingFor(details) {
+  const next = details && details.next_episode_to_air;
+  if (!next || !next.air_date || next.air_date > UP_TO) return null;
+  const season = await tmdbGet(`/tv/${details.id}/season/${next.season_number}`, API_KEY);
+  await sleep(250);
+  const list = upcomingEpisodes(season, UP_FROM, UP_TO);
+  return list.length ? list : null;
+}
+
 const readJson = async (path, fallback) => {
   try {
     return JSON.parse(await fs.readFile(path, 'utf8'));
@@ -43,6 +64,7 @@ async function main() {
   const posters = await readJson('posters.json', {});
   const episodeCounts = await readJson('episode-counts.json', {});
   const meta = await readJson('show-meta.json', {});
+  const upcoming = {};
 
   let matched = 0;
   let searched = 0;
@@ -131,6 +153,12 @@ async function main() {
         nextAir: ep(details.next_episode_to_air),
         watch: watchProviders(details)
       };
+      try {
+        const up = await upcomingFor(details);
+        if (up) upcoming[g.id] = up;
+      } catch (e) {
+        console.error(`Upcoming lookup failed for "${g.t}": ${e.message}`);
+      }
     } catch (e) {
       console.error(`Details lookup failed for "${g.t}" (tmdb ${entry.tmdbId}): ${e.message}`);
       // Leave any existing poster/counts/meta in place — a transient failure shouldn't
@@ -139,6 +167,28 @@ async function main() {
     await sleep(250);
   }
 
+  // Shows she added herself live in progress.json on the data branch, not shows.json.
+  let customCount = 0;
+  try {
+    const res = await fetch(PROGRESS_URL, { cache: 'no-store' });
+    const progress = res.ok ? await res.json() : {};
+    for (const c of Object.values(progress.customShows || {})) {
+      const tmdbId = c && !c.__deleted && c.tmdb && c.tmdb.tmdbId;
+      if (!tmdbId) continue;
+      try {
+        const details = await tmdbGet(`/tv/${tmdbId}`, API_KEY);
+        const up = await upcomingFor(details);
+        if (up) { upcoming[c.id] = up; customCount++; }
+      } catch (e) {
+        console.error(`Upcoming lookup failed for added show "${c.t}": ${e.message}`);
+      }
+      await sleep(250);
+    }
+  } catch (e) {
+    console.error(`Could not read progress.json for added shows: ${e.message}`);
+  }
+  await fs.writeFile('upcoming.json', JSON.stringify({ from: UP_FROM, to: UP_TO, shows: upcoming }, null, 1) + '\n');
+
   await fs.writeFile('tmdb-map.json', JSON.stringify(map, null, 2) + '\n');
   await fs.writeFile('posters.json', JSON.stringify(posters, null, 2) + '\n');
   await fs.writeFile('episode-counts.json', JSON.stringify(episodeCounts, null, 2) + '\n');
@@ -146,14 +196,15 @@ async function main() {
 
   const ended = Object.values(meta).filter((m) => m.status === 'Ended' || m.status === 'Canceled').length;
   const returning = Object.values(meta).filter((m) => m.status === 'Returning Series').length;
-  const upcoming = Object.values(meta).filter((m) => m.nextAir).length;
+  const dated = Object.values(meta).filter((m) => m.nextAir).length;
   const streamable = Object.values(meta).filter((m) => m.watch && m.watch.on.length).length;
   const tally = {};
   for (const m of Object.values(meta)) for (const p of (m.watch && m.watch.on) || []) tally[p] = (tally[p] || 0) + 1;
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
   console.log(`Matched ${matched}/${shows.length} shows (${searched} searched, ${retried} retried after an earlier failure, ${revalidated} re-checked for a bad cached match).`);
-  console.log(`Status: ${ended} ended/canceled, ${returning} returning, ${upcoming} with a next episode dated.`);
+  console.log(`Status: ${ended} ended/canceled, ${returning} returning, ${dated} with a next episode dated.`);
+  console.log(`Coming up: ${Object.keys(upcoming).length} shows air ${UP_FROM}..${UP_TO} (${customCount} of them added by her).`);
   console.log(`Streaming: ${streamable} shows available on a subscription she may have.`);
   if (top.length) console.log(`  top services: ${top.map(([n, c]) => `${n} (${c})`).join(', ')}`);
   if (stillUnmatched.length) {
