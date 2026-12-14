@@ -25,6 +25,8 @@ SITE = "steph"
 #   wrangler secret put SYNC_KEY        # any random string; also goes in index.html
 #   wrangler secret put TMDB_API_KEY    # same key already used by the nightly Actions job
 #                                        # (repo secret of the same name) — TMDB, not GitHub
+#   wrangler secret put AUTOLOG_KEY     # random; the Jellyfin watcher on Linux-beast sends it
+#                                        # (same value as ~/.config/steph-tv-autolog/autolog.key)
 #
 # Naming them is safe (names aren't secrets) and gets a warning in local dev if one is
 # missing. It does NOT gate `wrangler deploy` — a deploy with a missing secret still
@@ -36,7 +38,7 @@ binding = "FAMILY_AUTH"
 id = "5fddcde369a74c2dbb48923fc0702d75"
 
 [secrets]
-required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY", "TMDB_API_KEY"]
+required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY", "TMDB_API_KEY", "AUTOLOG_KEY"]
 
 # Keeps logs queryable for 7 days in the dashboard — which is what you want when a sync
 # fails at 11pm and nobody was sitting there running `wrangler tail`.
