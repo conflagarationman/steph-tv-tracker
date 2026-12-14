@@ -365,6 +365,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   .card.now .row1,.card.dormant .row1{grid-column:2;padding:0.65rem 0.9rem 0 0;}
   .card.now .row2,.card.dormant .row2{grid-column:2;padding:4px 0.9rem 0 0;}
   .card.now .card-actions,.card.dormant .card-actions{grid-column:1 / -1;flex-wrap:nowrap;gap:6px;padding:8px 10px 10px;margin:0;}
+  .card .card-actions.custom{flex-wrap:wrap;}
   .card-actions .action-btn.primary{flex:1 1 auto;min-width:0;white-space:nowrap;}
   .recap-btn{min-width:44px;padding:0 10px;}
   .recap-btn .recap-txt{display:none;}
@@ -634,13 +635,12 @@ function saveProgress(){
 }
 
 function loadCustomShows(){ return Object.values(progress.customShows).filter(isLive); }
-// A show she adds herself isn't in shows.json, so it's never touched by the nightly TMDB
-// batch job (posters.json/episode-counts.json/show-meta.json). enrichCustomShow() fetches
-// the same shape of data on demand and caches it on the customShows entry itself (synced,
-// so every device gets it once one of them looks it up). This copies that cached data into
-// the same POSTERS/EPISODE_COUNTS/SHOW_META objects the original 339 shows use, so posterEl/
-// watchEl/isCaughtUp/hasEnded/nextAirEl all work on a custom show with zero changes to any
-// of them — the only thing that differs is where the data came from.
+// A show she adds herself isn't in shows.json, so the nightly TMDB batch job never refreshes
+// its posters/episode-counts/show-meta (only its calendar). enrichCustomShow() fetches the same
+// shape of data once and caches it on the synced customShows entry; this copies it into the
+// same POSTERS/EPISODE_COUNTS/SHOW_META objects the original 339 shows use. Because that
+// cached count goes stale as a season grows, it is only a hint for custom shows (see
+// nextEpisode/isCaughtUp/atLastCount): it can never cap how far she marks.
 function hydrateCustomTmdbData(){
   for(const g of loadCustomShows()){
     const t=g.tmdb;
@@ -654,7 +654,8 @@ function hydrateCustomTmdbData(){
     }
     if(t.poster) POSTERS[g.id]=t.poster;
     if(t.epCounts) EPISODE_COUNTS[g.id]=t.epCounts;
-    if(t.meta) SHOW_META[g.id]=t.meta;
+    // Keep the frozen date out of the calendar's nextAir fallback too.
+    if(t.meta) SHOW_META[g.id]={...t.meta,nextAir:null};
   }
 }
 // An entry is identified by which show and exactly when — two devices can't produce the
@@ -666,18 +667,24 @@ function loadHistory(){
 }
 function loadDismissed(){ return progress.dismissed; }
 
+// Only upcoming.json refreshes air dates for custom shows.
+function customAirDates(g){
+  return UPCOMING?.to>=todayStr()?UPCOMING.shows?.[g.id]||[]:[];
+}
+function upcomingEpisode(g){
+  const today=todayStr();
+  if(g.custom) return customAirDates(g).find(e=>e.airDate>today&&(g.season==null||epCmp(e,g)>0));
+  const n=SHOW_META[g.id]?.nextAir;
+  return n?.airDate>today?n:null;
+}
 // `dormant` is the export's frozen flag; in-app actions only ever write false. So for a show she
 // has touched (or added), on-hold is derived from lastWatched here at display time instead of
 // trusting the stored flag. Never written back: no new synced field. The rule and its cutoff live
 // in tvlogic.js (TvLogic.isOnHold); untouched shows keep the export's per-show flag.
-function hasUpcomingEpisode(g){
-  const m=SHOW_META[g.id];
-  return !!(m&&m.nextAir&&m.nextAir.airDate&&m.nextAir.airDate>todayStr());
-}
 function withHold(g){
   const touched=!!g.custom||isLive(overrides[g.id]);
   if(!touched||g.s!=='watching') return g;
-  const dormant=TvLogic.isOnHold(g,{touched,daysSince:daysSince(g.lastWatched),waiting:isWaiting(g),upcoming:hasUpcomingEpisode(g)});
+  const dormant=TvLogic.isOnHold(g,{touched,daysSince:daysSince(g.lastWatched),waiting:isWaiting(g),upcoming:!!upcomingEpisode(g)});
   return dormant===!!g.dormant?g:{...g,dormant};
 }
 function liveShows(){
@@ -750,35 +757,41 @@ function updateOverride(id,patch){
   saveProgress();
   render();
 }
-// episode-counts.json counts episodes TMDB has *announced*, not aired (Abbott S6 lists 4
-// with only E1 out), so counts alone let her mark S6E2 a day early. A show must never sit
-// in Ready to watch for an episode that isn't out, so the next episode counts as available
-// only if TMDB says it has aired (lastAired, refreshed daily) or it's the dated nextAir and
-// that date has *passed*: an air date is the US broadcast night, so on the day itself the
-// episode usually isn't out yet (Abbott airs 9pm, reaches Hulu next day).
 const epCmp=(a,b)=>a.season!==b.season?a.season-b.season:a.ep-b.ep;
 function nextEpisode(g){
   const counts=EPISODE_COUNTS[g.id];
   const len=counts&&counts[g.season];
-  return len&&g.ep>=len?{season:g.season+1,ep:1}:{season:g.season,ep:g.ep+1};
+  // For custom shows she switches seasons with Edit if the next count is missing.
+  // A fresh calendar entry later in her current season beats a stale count.
+  const roll=len&&g.ep>=len&&(!g.custom||(counts[g.season+1]&&
+    !customAirDates(g).some(e=>e.season===g.season&&e.ep>g.ep)));
+  return roll?{season:g.season+1,ep:1}:{season:g.season,ep:(g.ep||0)+1};
 }
+// Batch counts include announced episodes, so check lastAired and nextAir. Custom shows
+// only have the nightly calendar. In both cases the US broadcast date must have passed
+// (Abbott airs at 9pm and reaches Hulu the next day).
 function nextNotAired(g){
+  if(g.season==null||g.ep==null) return false;
+  const next=nextEpisode(g);
+  // Jellyfin may have already logged an episode on its air day.
+  if(g.custom) return customAirDates(g).some(e=>epCmp(next,e)===0&&e.airDate>=todayStr());
   const m=SHOW_META[g.id];
-  if(!m||g.season==null||g.ep==null) return false;
-  const next=nextEpisode(g), n=m.nextAir, last=m.lastAired;
+  if(!m) return false;
+  const n=m.nextAir, last=m.lastAired;
   const datedAndPast=n&&n.airDate&&n.airDate<todayStr();
   if(n&&n.airDate&&!datedAndPast&&epCmp(next,n)>=0) return true;   // dated, not out yet
-  // A custom show's meta is a snapshot from the day she added it, never refreshed, so its
-  // lastAired is stale. Trusting it would lock her out of everything aired since.
-  if(g.custom||!last||last.season==null||last.ep==null) return false;
+  if(!last||last.season==null||last.ep==null) return false;
   if(epCmp(next,last)<=0) return false;                             // TMDB says it aired
   return !(datedAndPast&&epCmp(next,n)===0);                        // yesterday's nextAir
 }
-// True once she's watched the last episode of the last season TMDB knows about —
-// i.e. there is nothing left to advance to. Returns false when we have no episode
-// data for the show, so an unmatched show still behaves the old (permissive) way.
+// True when there is nothing left to advance to: the next episode hasn't aired, or (for
+// shows from the nightly batch, whose counts are fresh) she's at the last known episode.
+// False with no episode data, so an unmatched show still behaves the old permissive way.
 function isCaughtUp(g){
-  if(nextNotAired(g)) return true;
+  return nextNotAired(g)||(!g.custom&&atLastCount(g));
+}
+// On custom shows the snapshot can suggest waiting or finishing, but cannot cap progress.
+function atLastCount(g){
   const counts=EPISODE_COUNTS[g.id];
   if(!counts) return false;
   const seasons=Object.keys(counts).map(Number);
@@ -797,26 +810,19 @@ function hasEnded(g){
 // Caught up, but the show is still running — more is coming, it just hasn't aired.
 // Unknown status counts as still-running: telling her to wait is recoverable, telling her
 // a show is finished when it isn't loses it off her list.
-function isWaiting(g){ return isCaughtUp(g)&&!hasEnded(g); }
+// Keep the on-hold exemption at the cached count even when manual Watch is available.
+function isWaiting(g){ return (nextNotAired(g)||atLastCount(g))&&!hasEnded(g); }
 // When the next episode is due, if TMDB has dated it.
 function nextAirEl(g){
-  const m=SHOW_META[g.id];
-  if(!m||!m.nextAir||!m.nextAir.airDate) return '';
-  if(m.nextAir.airDate<=todayStr()) return '';   // already aired; not "upcoming"
-  return `<span class="next-pill">📅 S${m.nextAir.season}·E${m.nextAir.ep} ${fmtDateShort(m.nextAir.airDate)}</span>`;
+  const n=upcomingEpisode(g);
+  return n?`<span class="next-pill">📅 S${n.season}·E${n.ep} ${fmtDateShort(n.airDate)}</span>`:'';
 }
 function markWatched(id){
   const g=liveShows().find(x=>x.id===id);
   if(!g||isCaughtUp(g)) return;
-  let season=g.season, ep=(g.ep||0)+1;
+  const {season,ep}=nextEpisode(g);
   const counts=EPISODE_COUNTS[id];
-  const seasonLen=counts&&counts[season];
-  if(seasonLen&&ep>seasonLen){
-    // Only roll forward if that next season actually exists — otherwise we'd invent
-    // a phantom season (Severance S3E1) that hasn't aired.
-    if(counts[season+1]){ season=season+1; ep=1; }
-    else return;
-  }
+  if(!g.custom&&season!==g.season&&!counts[season]) return; // Batch rollovers require a count.
   // Snapshot before mutating — pushUndo reads the *current* override.
   westleySay(Westley.line('watched',{mostly:Westley.mostlyFinished(counts,season,ep)}));
   const k=logHistory({id, title:g.t, action:'watched', season, ep});
@@ -1343,8 +1349,9 @@ function nowC(g){
         ${nextAirEl(g)}
         ${g.dormant?'<span class="onhold-pill">💤 on hold</span>':lastWatchedEl(g)}
       </div>
-      <div class="card-actions">
+      <div class="card-actions${g.custom?' custom':''}">
         ${primary}
+        ${g.custom&&!caught&&atLastCount(g)?`<button type="button" class="action-btn" onclick="markFinished(${g.id})">${hasEnded(g)?'✓ Mark finished':'Stop following'}</button>`:''}
         ${!caught&&g.season!=null&&g.ep!=null&&getTmdbId(g.id)?`<button type="button" class="action-btn recap-btn" onclick="openRecap(${g.id})" aria-label="Previously on…" title="Previously on…"><span class="recap-ico" aria-hidden="true">&#x23EA;&#xFE0E;</span><span class="recap-txt">Previously on…</span></button>`:''}
         <button type="button" class="action-btn icon" onclick="openEdit(${g.id})" aria-label="Edit season and episode">✎</button>
         ${hasOverride?`<button type="button" class="action-btn icon" onclick="resetShow(${g.id})" aria-label="Reset to original snapshot">↺</button>`:''}
