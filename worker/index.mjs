@@ -1,6 +1,7 @@
 import { merge, pruneTombstones, emptyDoc } from './merge.mjs';
 import { corsOrigin, writeGate, handleAuth } from './auth.mjs';
 import { lookupShow, lookupEpisodes } from '../tmdb.mjs';
+import { applyAutolog } from './autolog.mjs';
 
 // Sync endpoint for the tracker. The page can't commit to GitHub itself: doing that needs
 // a token, and anything the page holds is public because the site is a static public repo.
@@ -13,6 +14,10 @@ import { lookupShow, lookupEpisodes } from '../tmdb.mjs';
 //                    and the merged result returned for the device to adopt. Needs a Face ID
 //                    session (X-Session) when REQUIRE_AUTH is on; see auth.mjs.
 // POST /auth/*       Face ID sign-in, invites and devices (auth.mjs).
+// POST /autolog      body: {plays:[{id,season,ep,playedAt}], bases:{id: shows.json record}} from
+//                    the Jellyfin watcher on Linux-beast (scripts/jellyfin-autolog.mjs). Marks
+//                    episodes she finished in Jellyfin, under the rules in autolog.mjs. Server to
+//                    server only: needs X-Autolog-Key = the AUTOLOG_KEY secret, refuses browsers.
 // GET  /progress     the stored copy: what a locked (view-only) page shows, and for restoring
 //                    by hand.
 // GET  /tmdb-lookup  ?title=<show title> -> poster/episode-counts/watch-provider data, same
@@ -99,6 +104,50 @@ async function syncWithRetry(env, incoming, attempts = 4) {
   throw new Error(`write failed after ${attempts} attempts — ${last}`);
 }
 
+// Same read-apply-write loop as syncWithRetry, but the change is computed against the stored
+// copy itself on every attempt, so a race with her phone re-runs the rules on her newest data.
+async function autologWithRetry(env, plays, bases, attempts = 4) {
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    const { doc, sha } = await read(env);
+    const result = applyAutolog({ ...emptyDoc(), ...doc }, plays, bases);
+    if (!result.applied.length) return result;
+    const merged = pruneTombstones(merge(result.doc, doc));
+    const res = await write(env, merged, sha, `Jellyfin: ${result.applied.length} episode${result.applied.length === 1 ? '' : 's'}`);
+    if (res.ok) return result;
+    last = `${res.status}: ${await res.text()}`;
+    if (res.status !== 409 && res.status !== 422) throw new Error(`write ${last}`);
+    await new Promise(r => setTimeout(r, 120 * (i + 1)));
+  }
+  throw new Error(`write failed after ${attempts} attempts — ${last}`);
+}
+
+// Constant-time compare, so the key can't be guessed a character at a time from response timing.
+function sameKey(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function handleAutolog(request, env) {
+  const reply = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (request.headers.get('Origin')) return reply({ error: 'not for browsers' }, 403);
+  if (!env.AUTOLOG_KEY) return reply({ error: 'auto-log is not set up on this server' }, 503);
+  if (!sameKey(request.headers.get('X-Autolog-Key'), env.AUTOLOG_KEY)) return reply({ error: 'bad key' }, 401);
+  if (request.method !== 'POST') return reply({ error: 'method not allowed' }, 405);
+  let body;
+  try { body = await request.json(); } catch { return reply({ error: 'body must be JSON' }, 400); }
+  if (!body || !Array.isArray(body.plays) || body.plays.length > 200) return reply({ error: 'body must have plays (at most 200)' }, 400);
+  const bases = body.bases && typeof body.bases === 'object' && !Array.isArray(body.bases) ? body.bases : {};
+  try {
+    const { applied, skipped } = await autologWithRetry(env, body.plays, bases);
+    return reply({ applied, skipped }, 200);
+  } catch (e) {
+    return reply({ error: String(e.message || e) }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const reqOrigin = request.headers.get('Origin');
@@ -124,6 +173,7 @@ export default {
     if (!cors.ok) return json({ error: 'origin not allowed' }, 403, origin);
 
     const url = new URL(request.url);
+    if (url.pathname.endsWith('/autolog')) return handleAutolog(request, env);
     const authRes = await handleAuth(request, env, url, json, origin);
     if (authRes) return authRes;
 
