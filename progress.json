@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T05:16:46.495Z",
+  "updatedAt": "2026-12-14T02:49:29.730Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -320,11 +320,11 @@
     },
     "1792244655056": {
       "season": 1,
-      "ep": 4,
-      "epsWatched": 4,
-      "lastWatched": "2026-10-28",
+      "ep": 9,
+      "epsWatched": 8,
+      "lastWatched": "2026-12-12",
       "dormant": false,
-      "updatedAt": "2026-10-29T04:52:41.645Z"
+      "updatedAt": "2026-12-13T04:35:46.809Z"
     },
     "1792727189147": {
       "season": 1,
@@ -824,6 +824,15 @@
       "at": "2026-12-13T05:16:40.267Z"
     },
     {
+      "id": 1792244655056,
+      "title": "Eternally Yours",
+      "action": "watched",
+      "season": 1,
+      "ep": 9,
+      "at": "2026-12-13T04:35:46.809Z",
+      "src": "jellyfin"
+    },
+    {
       "id": 143,
       "title": "Scrubs (2026)",
       "action": "watched",
@@ -902,6 +911,15 @@
       "season": 52,
       "ep": 6,
       "at": "2026-12-08T04:16:40.211Z"
+    },
+    {
+      "id": 1792244655056,
+      "title": "Eternally Yours",
+      "action": "watched",
+      "season": 1,
+      "ep": 8,
+      "at": "2026-12-07T13:38:42.067Z",
+      "src": "jellyfin"
     },
     {
       "id": 143,
@@ -1040,6 +1058,15 @@
       "at": "2026-11-23T04:37:41.084Z"
     },
     {
+      "id": 1792244655056,
+      "title": "Eternally Yours",
+      "action": "watched",
+      "season": 1,
+      "ep": 7,
+      "at": "2026-11-23T04:37:29.282Z",
+      "src": "jellyfin"
+    },
+    {
       "id": 337,
       "title": "Animal Control",
       "action": "watched",
@@ -1070,6 +1097,15 @@
       "season": 3,
       "ep": 4,
       "at": "2026-11-20T04:48:18.735Z"
+    },
+    {
+      "id": 1792244655056,
+      "title": "Eternally Yours",
+      "action": "watched",
+      "season": 1,
+      "ep": 6,
+      "at": "2026-11-18T05:47:37.946Z",
+      "src": "jellyfin"
     },
     {
       "id": 143,
