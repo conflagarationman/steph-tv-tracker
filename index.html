@@ -671,6 +671,7 @@ function loadDismissed(){ return progress.dismissed; }
 // trusting the stored flag. Never written back: no new synced field. The rule and its cutoff live
 // in tvlogic.js (TvLogic.isOnHold); untouched shows keep the export's per-show flag.
 function hasUpcomingEpisode(g){
+  if(g.custom) return customAirDates(g).some(e=>e.airDate>todayStr());
   const m=SHOW_META[g.id];
   return !!(m&&m.nextAir&&m.nextAir.airDate&&m.nextAir.airDate>todayStr());
 }
@@ -757,22 +758,32 @@ function updateOverride(id,patch){
 // that date has *passed*: an air date is the US broadcast night, so on the day itself the
 // episode usually isn't out yet (Abbott airs 9pm, reaches Hulu next day).
 const epCmp=(a,b)=>a.season!==b.season?a.season-b.season:a.ep-b.ep;
+// Only the calendar refreshes for custom shows. Prefer its date for the same episode,
+// falling back to the saved nextAir outside the calendar window.
+function customAirDates(g){
+  const list=UPCOMING?.to>=todayStr()?UPCOMING.shows?.[g.id]||[]:[];
+  const n=SHOW_META[g.id]?.nextAir;
+  return n?.airDate&&!list.some(e=>epCmp(e,n)===0)?[...list,n]:list;
+}
 function nextEpisode(g){
   const counts=EPISODE_COUNTS[g.id];
   const len=counts&&counts[g.season];
-  // A custom show's last known season can grow. Roll only into a known next season.
-  const roll=len&&g.ep>=len&&(!g.custom||counts[g.season+1]);
+  // A dated premiere can confirm the next season before it has a cached count.
+  const roll=len&&g.ep>=len&&(!g.custom||counts[g.season+1]||
+    customAirDates(g).some(e=>e.season===g.season+1&&e.ep===1&&e.airDate));
   return roll?{season:g.season+1,ep:1}:{season:g.season,ep:(g.ep||0)+1};
 }
 function nextNotAired(g){
+  if(g.season==null||g.ep==null) return false;
+  const next=nextEpisode(g);
+  // A custom show's lastAired is frozen at add time. Only dated episodes can block Watch.
+  if(g.custom) return customAirDates(g).some(e=>e.airDate>=todayStr()&&epCmp(next,e)>=0);
   const m=SHOW_META[g.id];
-  if(!m||g.season==null||g.ep==null) return false;
-  const next=nextEpisode(g), n=m.nextAir, last=m.lastAired;
+  if(!m) return false;
+  const n=m.nextAir, last=m.lastAired;
   const datedAndPast=n&&n.airDate&&n.airDate<todayStr();
   if(n&&n.airDate&&!datedAndPast&&epCmp(next,n)>=0) return true;   // dated, not out yet
-  // A custom show's meta is a snapshot from the day she added it, never refreshed, so its
-  // lastAired is stale. Trusting it would lock her out of everything aired since.
-  if(g.custom||!last||last.season==null||last.ep==null) return false;
+  if(!last||last.season==null||last.ep==null) return false;
   if(epCmp(next,last)<=0) return false;                             // TMDB says it aired
   return !(datedAndPast&&epCmp(next,n)===0);                        // yesterday's nextAir
 }
@@ -782,7 +793,7 @@ function nextNotAired(g){
 function isCaughtUp(g){
   return nextNotAired(g)||(!g.custom&&atLastCount(g));
 }
-// On custom shows the snapshot can suggest finishing, but cannot cap progress.
+// On custom shows the snapshot can suggest waiting or finishing, but cannot cap progress.
 function atLastCount(g){
   const counts=EPISODE_COUNTS[g.id];
   if(!counts) return false;
@@ -802,7 +813,8 @@ function hasEnded(g){
 // Caught up, but the show is still running — more is coming, it just hasn't aired.
 // Unknown status counts as still-running: telling her to wait is recoverable, telling her
 // a show is finished when it isn't loses it off her list.
-function isWaiting(g){ return isCaughtUp(g)&&!hasEnded(g); }
+// Keep the on-hold exemption at the cached count even when manual Watch is available.
+function isWaiting(g){ return (nextNotAired(g)||atLastCount(g))&&!hasEnded(g); }
 // When the next episode is due, if TMDB has dated it.
 function nextAirEl(g){
   const m=SHOW_META[g.id];
@@ -815,7 +827,7 @@ function markWatched(id){
   if(!g||isCaughtUp(g)) return;
   const {season,ep}=nextEpisode(g);
   const counts=EPISODE_COUNTS[id];
-  if(season!==g.season&&!counts[season]) return; // Never invent a missing season.
+  if(!g.custom&&season!==g.season&&!counts[season]) return; // Batch rollovers require a count.
   // Snapshot before mutating — pushUndo reads the *current* override.
   westleySay(Westley.line('watched',{mostly:Westley.mostlyFinished(counts,season,ep)}));
   const k=logHistory({id, title:g.t, action:'watched', season, ep});
