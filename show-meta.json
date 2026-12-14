@@ -2447,7 +2447,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -5441,13 +5440,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 5,
-      "ep": 9,
-      "airDate": "2026-11-29"
+      "ep": 10,
+      "airDate": "2026-12-13"
     },
     "nextAir": {
       "season": 5,
-      "ep": 10,
-      "airDate": "2026-12-13"
+      "ep": 11,
+      "airDate": "2026-12-20"
     },
     "watch": {
       "on": [
