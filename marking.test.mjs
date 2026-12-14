@@ -15,6 +15,7 @@ const id = 1792244655056;
 const show = { id, t: 'Eternally Yours', s: 'watching', season: 1, ep: 4, epsWatched: 4 };
 const snapshot = { tmdbId: 313630, epCounts: { 1: 4 }, meta: { lastAired: { season: 1, ep: 2 } } };
 const blank = () => '';
+const calendar = (...episodes) => ({ to: '2026-12-31', shows: { [id]: episodes } });
 
 function tracker({ custom = true, tmdb = snapshot, autolog = false, upcoming = {}, days = 0 } = {}) {
   const customShows = custom ? { [id]: { ...show, custom, tmdb } } : {};
@@ -30,12 +31,13 @@ function tracker({ custom = true, tmdb = snapshot, autolog = false, upcoming = {
     isLive: x => x && !x.__deleted, nowIso: () => new Date().toISOString(), daysSince: () => days,
     saveProgress() {}, render() {}, westleySay() {}, showUndoBar() {},
     getTmdbId: () => tmdb.tmdbId, esc: s => s, posterEl: blank, seasonEpEl: blank,
-    watchEl: blank, epsPill: blank, startEl: blank, lastWatchedEl: blank, fmtDateShort: blank
+    watchEl: blank, epsPill: blank, startEl: blank, lastWatchedEl: blank, fmtDateShort: date => date
   };
   vm.runInNewContext(source, ctx);
   ctx.todayStr = () => '2026-12-14';
   ctx.hydrateCustomTmdbData();
-  return { ...ctx, current: () => ctx.liveShows()[0] };
+  ctx.current = () => ctx.liveShows()[0];
+  return ctx;
 }
 
 test('a custom show at the cached count keeps both watch and stop actions and advances in season', () => {
@@ -49,14 +51,20 @@ test('a custom show at the cached count keeps both watch and stop actions and ad
   assert.equal(app.current().epsWatched, 6);
 });
 
-test('Jellyfin can pass the snapshot and the next manual tap continues from its override', () => {
-  const app = tracker({ autolog: true });
+test('calendar dates at or behind a Jellyfin override do not block later taps on air day', () => {
+  const upcoming = calendar(
+    { season: 1, ep: 4, airDate: '2026-12-14' },
+    { season: 1, ep: 5, airDate: '2026-12-14' }
+  );
+  const app = tracker({ autolog: true, upcoming });
   assert.equal(app.current().ep, 5);
   assert.equal(app.progress.history[0].src, 'jellyfin');
   app.markWatched(id);
   assert.equal(app.current().season, 1);
   assert.equal(app.current().ep, 6);
   assert.equal(app.current().epsWatched, 6);
+  app.markWatched(id);
+  assert.equal(app.current().ep, 7);
 });
 
 test('a custom show with no count or a missing season can still advance', () => {
@@ -90,19 +98,18 @@ test('both the final count and lastAired still cap an exported show', () => {
   }
 });
 
-test('a dated future episode still blocks marking, without inventing a season at the snapshot', () => {
-  for (const ep of [5, 6]) {
-    const meta = { nextAir: { season: 1, ep, airDate: '2999-01-01' } };
-    const app = tracker({ tmdb: { ...snapshot, meta } });
-    app.markWatched(id);
-    assert.equal(app.current().ep, ep === 5 ? 4 : 5);
-  }
+test('a later calendar episode blocks Watch only once it is next', () => {
+  const app = tracker({ upcoming: calendar({ season: 1, ep: 6, airDate: '2026-12-15' }) });
+  app.markWatched(id);
+  assert.equal(app.current().ep, 5);
+  app.markWatched(id);
+  assert.equal(app.current().ep, 5);
 });
 
 test('fresh upcoming dates block custom Watch through air day, even without snapshot metadata', () => {
   const nextAir = { season: 1, ep: 5, airDate: '2026-12-15' };
   for (const [airDate, expected] of [['2026-12-15', 4], ['2026-12-14', 4], ['2026-12-13', 5]]) {
-    const upcoming = { to: '2026-12-31', shows: { [id]: [{ ...nextAir, airDate }] } };
+    const upcoming = calendar({ ...nextAir, airDate });
     for (const meta of [null, snapshot.meta, { nextAir }]) {
       const app = tracker({ upcoming, tmdb: { ...snapshot, meta } });
       assert.equal(app.nowC(app.current()).includes('onclick="markWatched('), expected === 5);
@@ -112,26 +119,75 @@ test('fresh upcoming dates block custom Watch through air day, even without snap
   }
 });
 
-test('expired calendars and batch shows keep their existing marking rules', () => {
-  const upcoming = { to: '2026-12-31', shows: { [id]: [{ season: 1, ep: 5, airDate: '2026-12-15' }] } };
+test('batch shows ignore upcoming.json and custom shows ignore expired or missing calendars', () => {
+  const nextAir = { season: 1, ep: 5, airDate: '2026-12-15' };
+  const upcoming = calendar(nextAir);
   const batch = tracker({ custom: false, upcoming, tmdb: { epCounts: { 1: 8 } } });
-  const stale = tracker({ upcoming: { ...upcoming, to: '2026-12-13' } });
-  for (const app of [batch, stale]) {
+  batch.markWatched(id);
+  assert.equal(batch.current().ep, 5);
+  for (const data of [null, { ...upcoming, to: '2026-12-13' }]) {
+    const app = tracker({ upcoming: data, tmdb: { ...snapshot, meta: { nextAir } } });
+    assert.doesNotMatch(app.nowC(app.current()), /next-pill/);
     app.markWatched(id);
     assert.equal(app.current().ep, 5);
   }
 });
 
-test('a dated next-season premiere blocks Watch until it airs, then records S2E1', () => {
-  for (const [airDate, expected] of [['2026-12-15', []], ['2026-12-13', [[2, 1]]]]) {
-    const nextAir = { season: 2, ep: 1, airDate };
-    const tmdb = { ...snapshot, meta: { nextAir } };
-    const upcoming = { to: '2026-12-31', shows: { [id]: [nextAir] } };
-    for (const app of [tracker({ tmdb }), tracker({ upcoming })]) {
+test('a dated S2 premiere never skips S1E5–9 when the snapshot stops at four', () => {
+  for (const airDate of ['2026-12-15', '2026-12-13']) {
+    const app = tracker({ upcoming: calendar({ season: 2, ep: 1, airDate }) });
+    for (let ep = 5; ep <= 9; ep++) {
+      assert.match(app.nowC(app.current()), /onclick="markWatched\(/);
       app.markWatched(id);
-      assert.deepEqual(Array.from(app.progress.history, h => [h.season, h.ep]), expected);
+      assert.equal(app.current().season, 1);
+      assert.equal(app.current().ep, ep);
     }
   }
+});
+
+test('only a known S2 count preserves rollover across nightly calendar refreshes', () => {
+  const premiere = { season: 2, ep: 1, airDate: '2026-12-14' };
+  for (const known of [true, false]) {
+    const epCounts = known ? { 1: 9, 2: 8 } : { 1: 4 };
+    const app = tracker({ tmdb: { epCounts }, upcoming: calendar(premiere) });
+    app.overrides[id] = { season: 1, ep: 9 };
+    assert.equal(app.isCaughtUp(app.current()), known);
+    for (const day of ['2026-12-15', '2026-12-16']) {
+      app.todayStr = () => day;
+      app.UPCOMING = day === '2026-12-15' ? calendar(premiere) : calendar();
+      const next = app.nextEpisode(app.current());
+      assert.deepEqual([next.season, next.ep], known ? [2, 1] : [1, 10]);
+    }
+    app.markWatched(id);
+    assert.deepEqual(Array.from(app.progress.history, h => [h.season, h.ep]), known ? [[2, 1]] : [[1, 10]]);
+  }
+});
+
+test('the custom pill and Watch use the rescheduled date together', () => {
+  const nextAir = { season: 1, ep: 5, airDate: '2026-12-15' };
+  const tmdb = { ...snapshot, meta: { nextAir } };
+  const app = tracker({ tmdb, upcoming: calendar({ ...nextAir, airDate: '2026-12-19' }) });
+  const card = app.nowC(app.current());
+  assert.match(card, /S1·E5 2026-12-19/);
+  assert.doesNotMatch(card, /2026-12-15|onclick="markWatched\(/);
+  app.todayStr = () => '2026-12-16';
+  app.markWatched(id);
+  assert.equal(app.current().ep, 4);
+});
+
+test('removing a rescheduled episode from the calendar never restores the frozen date', () => {
+  const nextAir = { season: 1, ep: 5, airDate: '2026-12-15' };
+  const tmdb = { epCounts: { 1: 9 }, meta: { nextAir } };
+  const app = tracker({ tmdb, days: 46, upcoming: calendar({ ...nextAir, airDate: '2026-12-19' }) });
+  assert.equal(app.isCaughtUp(app.current()), true);
+  app.UPCOMING = { to: '2026-12-31', shows: {} };
+  assert.doesNotMatch(app.nowC(app.current()), /next-pill/);
+  assert.equal(app.current().dormant, true);
+  assert.deepEqual(TvCalendar.episodes({
+    shows: [show], upcoming: app.UPCOMING, meta: app.SHOW_META, today: app.todayStr()
+  }), []);
+  app.markWatched(id);
+  assert.equal(app.current().ep, 5);
 });
 
 test('waiting at the custom count stays active and watchable past the 45-day cutoff', () => {

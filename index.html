@@ -654,7 +654,8 @@ function hydrateCustomTmdbData(){
     }
     if(t.poster) POSTERS[g.id]=t.poster;
     if(t.epCounts) EPISODE_COUNTS[g.id]=t.epCounts;
-    if(t.meta) SHOW_META[g.id]=t.meta;
+    // Keep the frozen date out of the calendar's nextAir fallback too.
+    if(t.meta) SHOW_META[g.id]={...t.meta,nextAir:null};
   }
 }
 // An entry is identified by which show and exactly when — two devices can't produce the
@@ -666,19 +667,24 @@ function loadHistory(){
 }
 function loadDismissed(){ return progress.dismissed; }
 
+// Only upcoming.json refreshes air dates for custom shows.
+function customAirDates(g){
+  return UPCOMING?.to>=todayStr()?UPCOMING.shows?.[g.id]||[]:[];
+}
+function upcomingEpisode(g){
+  const today=todayStr();
+  if(g.custom) return customAirDates(g).find(e=>e.airDate>today&&(g.season==null||epCmp(e,g)>0));
+  const n=SHOW_META[g.id]?.nextAir;
+  return n?.airDate>today?n:null;
+}
 // `dormant` is the export's frozen flag; in-app actions only ever write false. So for a show she
 // has touched (or added), on-hold is derived from lastWatched here at display time instead of
 // trusting the stored flag. Never written back: no new synced field. The rule and its cutoff live
 // in tvlogic.js (TvLogic.isOnHold); untouched shows keep the export's per-show flag.
-function hasUpcomingEpisode(g){
-  if(g.custom) return customAirDates(g).some(e=>e.airDate>todayStr());
-  const m=SHOW_META[g.id];
-  return !!(m&&m.nextAir&&m.nextAir.airDate&&m.nextAir.airDate>todayStr());
-}
 function withHold(g){
   const touched=!!g.custom||isLive(overrides[g.id]);
   if(!touched||g.s!=='watching') return g;
-  const dormant=TvLogic.isOnHold(g,{touched,daysSince:daysSince(g.lastWatched),waiting:isWaiting(g),upcoming:hasUpcomingEpisode(g)});
+  const dormant=TvLogic.isOnHold(g,{touched,daysSince:daysSince(g.lastWatched),waiting:isWaiting(g),upcoming:!!upcomingEpisode(g)});
   return dormant===!!g.dormant?g:{...g,dormant};
 }
 function liveShows(){
@@ -751,33 +757,22 @@ function updateOverride(id,patch){
   saveProgress();
   render();
 }
-// episode-counts.json counts episodes TMDB has *announced*, not aired (Abbott S6 lists 4
-// with only E1 out), so counts alone let her mark S6E2 a day early. A show must never sit
-// in Ready to watch for an episode that isn't out, so the next episode counts as available
-// only if TMDB says it has aired (lastAired, refreshed daily) or it's the dated nextAir and
-// that date has *passed*: an air date is the US broadcast night, so on the day itself the
-// episode usually isn't out yet (Abbott airs 9pm, reaches Hulu next day).
 const epCmp=(a,b)=>a.season!==b.season?a.season-b.season:a.ep-b.ep;
-// Only the calendar refreshes for custom shows. Prefer its date for the same episode,
-// falling back to the saved nextAir outside the calendar window.
-function customAirDates(g){
-  const list=UPCOMING?.to>=todayStr()?UPCOMING.shows?.[g.id]||[]:[];
-  const n=SHOW_META[g.id]?.nextAir;
-  return n?.airDate&&!list.some(e=>epCmp(e,n)===0)?[...list,n]:list;
-}
 function nextEpisode(g){
   const counts=EPISODE_COUNTS[g.id];
   const len=counts&&counts[g.season];
-  // A dated premiere can confirm the next season before it has a cached count.
-  const roll=len&&g.ep>=len&&(!g.custom||counts[g.season+1]||
-    customAirDates(g).some(e=>e.season===g.season+1&&e.ep===1&&e.airDate));
+  // For custom shows she switches seasons with Edit if the next count is missing.
+  const roll=len&&g.ep>=len&&(!g.custom||counts[g.season+1]);
   return roll?{season:g.season+1,ep:1}:{season:g.season,ep:(g.ep||0)+1};
 }
+// Batch counts include announced episodes, so check lastAired and nextAir. Custom shows
+// only have the nightly calendar. In both cases the US broadcast date must have passed
+// (Abbott airs at 9pm and reaches Hulu the next day).
 function nextNotAired(g){
   if(g.season==null||g.ep==null) return false;
   const next=nextEpisode(g);
-  // A custom show's lastAired is frozen at add time. Only dated episodes can block Watch.
-  if(g.custom) return customAirDates(g).some(e=>e.airDate>=todayStr()&&epCmp(next,e)>=0);
+  // Jellyfin may have already logged an episode on its air day.
+  if(g.custom) return customAirDates(g).some(e=>epCmp(next,e)===0&&e.airDate>=todayStr());
   const m=SHOW_META[g.id];
   if(!m) return false;
   const n=m.nextAir, last=m.lastAired;
@@ -817,10 +812,8 @@ function hasEnded(g){
 function isWaiting(g){ return (nextNotAired(g)||atLastCount(g))&&!hasEnded(g); }
 // When the next episode is due, if TMDB has dated it.
 function nextAirEl(g){
-  const m=SHOW_META[g.id];
-  if(!m||!m.nextAir||!m.nextAir.airDate) return '';
-  if(m.nextAir.airDate<=todayStr()) return '';   // already aired; not "upcoming"
-  return `<span class="next-pill">📅 S${m.nextAir.season}·E${m.nextAir.ep} ${fmtDateShort(m.nextAir.airDate)}</span>`;
+  const n=upcomingEpisode(g);
+  return n?`<span class="next-pill">📅 S${n.season}·E${n.ep} ${fmtDateShort(n.airDate)}</span>`:'';
 }
 function markWatched(id){
   const g=liveShows().find(x=>x.id===id);
