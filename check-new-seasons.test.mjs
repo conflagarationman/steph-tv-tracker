@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openSync, closeSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Run the actual job in an isolated folder, with only fixture data and no network.
+const job = new URL('./scripts/check-new-seasons.mjs', import.meta.url).href;
+const bootstrap = `
+  Date.now = () => Date.UTC(2026, 11, 14, 13);
+  globalThis.setTimeout = fn => queueMicrotask(fn);
+  globalThis.fetch = async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/progress.json')) return Response.json({});
+    if (path === '/3/search/tv') return Response.json({results: [{id: 7, name: 'Alpha'}]});
+    if (path === '/3/tv/7') return Response.json({
+      name: 'Alpha', status: 'Ended', poster_path: '/a.jpg',
+      seasons: [{season_number: 1, episode_count: 3}],
+      'watch/providers': {results: {US: {flatrate: [{provider_name: 'Hulu'}]}}}
+    });
+    if (path === '/3/tv/8') return Response.json({name: 'Wrong'});
+    if (path === '/3/tv/9') return new Response(null, {status: 503});
+    throw new Error('unexpected request: ' + path);
+  };
+  await import(${JSON.stringify(job)});
+`;
+
+async function fixture(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'seasons-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = name => join(dir, name + '.json');
+  const put = (name, value) => writeFile(file(name), JSON.stringify(value));
+  function run() {
+    // File descriptors also work in offline sandboxes where child process pipes are unavailable.
+    const stdout = openSync(join(dir, 'stdout'), 'w');
+    const stderr = openSync(join(dir, 'stderr'), 'w');
+    try {
+      const result = spawnSync(process.execPath, ['--input-type=module', '--eval', bootstrap], {
+        cwd: dir, env: { TMDB_API_KEY: 'offline-fixture' }, stdio: ['ignore', stdout, stderr]
+      });
+      if (result.error) throw result.error;
+      return {
+        status: result.status,
+        stdout: readFileSync(join(dir, 'stdout'), 'utf8'),
+        stderr: readFileSync(join(dir, 'stderr'), 'utf8')
+      };
+    } finally {
+      closeSync(stdout);
+      closeSync(stderr);
+    }
+  }
+  return { file, put, run };
+}
+
+test('nightly search, rejected recheck and failed details preserve exact files and reporting', async t => {
+  const { file, put, run } = await fixture(t);
+  const saved = { status: 'Returning Series', nextAir: { season: 2, ep: 1, airDate: '2027-02-10' } };
+  await put('shows', [{ id: 1, t: 'Alpha' }, { id: 2, t: 'Beta' }, { id: 3, t: 'Gamma' }]);
+  await put('tmdb-map', { 2: { tmdbId: 8 }, 3: { tmdbId: 9 } });
+  await put('posters', { 3: '/old.jpg' });
+  await put('episode-counts', { 2: { 1: 1 }, 3: { 1: 8 } });
+  await put('show-meta', { 2: { status: 'Ended' }, 3: saved });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, [
+    'Cached match for "Beta" looks wrong (tmdb 8 = "Wrong", no poster/seasons) — re-searching.',
+    'Details lookup failed for "Gamma" (tmdb 9): TMDB /tv/9 -> 503', ''
+  ].join('\n'));
+  assert.equal(result.stdout, [
+    'Matched 1/3 shows (1 searched, 0 retried after an earlier failure, 1 re-checked for a bad cached match).',
+    'Status: 1 ended/canceled, 1 returning, 1 with a next episode dated.',
+    'Coming up: 0 shows air 2026-12-13..2027-01-04 (0 of them added by her).',
+    'Streaming: 1 shows available on a subscription she may have.',
+    '  top services: Hulu (1)', 'Unmatched (1):', '  - Beta (rejected: Alpha)', ''
+  ].join('\n'));
+  const expected = {
+    'tmdb-map': { 1: { tmdbId: 7, title: 'Alpha', matchedName: 'Alpha' },
+      2: { tmdbId: null, title: 'Beta', reason: 'not-found', rejected: ['Alpha'] }, 3: { tmdbId: 9 } },
+    posters: { 1: '/a.jpg', 2: null, 3: '/old.jpg' },
+    'episode-counts': { 1: { 1: 3 }, 3: { 1: 8 } },
+    'show-meta': { 1: { status: 'Ended', lastAired: null, nextAir: null, watch: { on: ['Hulu'], link: null } }, 3: saved },
+    upcoming: { from: '2026-12-13', to: '2027-01-04', shows: {} }
+  };
+  for (const [name, data] of Object.entries(expected)) {
+    assert.equal(await readFile(file(name), 'utf8'), JSON.stringify(data, null, name === 'upcoming' ? 1 : 2) + '\n');
+  }
+});
+
+test('a failed output write still fails the job before the summary, even for empty data', async t => {
+  const { file, put, run } = await fixture(t);
+  await put('shows', []);
+  await mkdir(file('posters'));
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /EISDIR.*posters\.json/);
+  assert.equal(result.stdout, '');
+});
+
+test('malformed cached metadata still fails at the first status count after writing files', async t => {
+  const { file, put, run } = await fixture(t);
+  await put('shows', []);
+  await put('show-meta', { 1: { watch: {} }, 2: null });
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /TypeError.*null.*status/);
+  assert.equal(result.stdout, '');
+  assert.equal(await readFile(file('episode-counts'), 'utf8'), '{}\n');
+});

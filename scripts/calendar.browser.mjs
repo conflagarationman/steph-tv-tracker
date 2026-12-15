@@ -1,8 +1,7 @@
 // Browser check for the "Coming up" calendar: index.html in headless Chromium at phone and desktop
 // width, offline and write-free like westley.browser.mjs. The clock is pinned to an evening, the
-// Worker is stubbed, and upcoming.json is served from an in-memory fixture built from the committed
-// show-meta.json (each dated next episode, plus the same night a week later), so tonight, a
-// premiere, a quiet day and both weeks all appear. Posters are aborted (letter fallback).
+// Worker is stubbed, and both calendar sources have fixed air dates so the nightly refresh
+// can't move the premiere out of the test week. Posters are aborted (letter fallback).
 //   node scripts/calendar.browser.mjs                  checks (PLAYWRIGHT_MODULE, CHROMIUM_PATH as usual)
 //   node scripts/calendar.browser.mjs --shot <dir>     also saves phone screenshots (2x) there
 // With PROGRESS_FILE=<path to a progress.json> and REAL_POSTERS=1 the shots use that progress and
@@ -23,6 +22,11 @@ const NOW = REAL ? new Date() : new Date("2026-12-08T19:30:00-05:00");
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 const TODAY = ymd(NOW);
+if (!REAL) {
+  for (const m of Object.values(META)) m.nextAir = null;
+  // Only Murders in the Building in the frozen export. Also exercises the metadata fallback.
+  META[63] = { ...META[63], nextAir: { season: 6, ep: 1, airDate: TODAY } };
+}
 function fixtureUpcoming() {
   const shows = {};
   for (const [id, m] of Object.entries(META)) {
@@ -30,6 +34,8 @@ function fixtureUpcoming() {
     if (!n || !n.airDate || n.airDate < TODAY || n.airDate > addDays(TODAY, 13)) continue;
     shows[id] = [{ season: n.season, ep: n.ep, airDate: n.airDate }, { season: n.season, ep: n.ep + 1, airDate: addDays(n.airDate, 7) }];
   }
+  // A later day that only upcoming.json knows about.
+  if (!REAL) shows[8] = [{ season: 3, ep: 7, airDate: addDays(TODAY, 3) }];
   return { from: addDays(TODAY, -1), to: addDays(TODAY, 21), shows };
 }
 const PROGRESS = REAL ? await readFile(process.env.PROGRESS_FILE, "utf8") : JSON.stringify({ version: 1, overrides: {}, customShows: {}, history: [], dismissed: [], historyRemoved: [] });
@@ -38,6 +44,7 @@ let upcomingBody = JSON.stringify(fixtureUpcoming());
 const server = http.createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
   if (path === "upcoming.json") { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(upcomingBody); }
+  if (!REAL && path === "show-meta.json") { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify(META)); }
   try { const body = await readFile(join(ROOT, path || "index.html")); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 });
@@ -84,9 +91,8 @@ for (const width of [390, 1280]) {
     ok(await page.locator(".cal-d").count() === 7, "not 7 days");
     const first = page.locator(".cal-d").first();
     ok(/is-today/.test(await first.getAttribute("class")), "first day is not today");
-    if (await page.locator(".cal-ep").count()) {
-      ok(/is-sel/.test(await page.locator(".cal-d.is-sel").first().getAttribute("class")), "no selected day");
-    }
+    if (!REAL) ok(await first.getAttribute("aria-pressed") === "true", "tonight is not selected");
+    ok(await page.locator(".cal-d.is-sel").count() === 1, "expected one selected day");
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "page scrolls sideways");
     ok(errors.length === 0, errors.join(" | "));
     await ctx.close();
@@ -113,10 +119,9 @@ if (!REAL) {
     await page.locator(".cal-d").nth(busy).click();
     ok(await page.locator("#cal-day .cal-ep").count() >= 1, "busy day shows nothing");
     ok(await page.locator("#cal-day .cal-ep.tonight").count() === 0, "a later day is marked tonight");
-    if (quiet >= 0) {
-      await page.locator(".cal-d").nth(quiet).click();
-      ok(await page.locator("#cal-day .cal-quiet").count() === 1, "quiet day has no empty state");
-    }
+    ok(quiet >= 0, "no quiet day");
+    await page.locator(".cal-d").nth(quiet).click();
+    ok(await page.locator("#cal-day .cal-quiet").count() === 1, "quiet day has no empty state");
     await ctx.close();
   });
 
@@ -124,7 +129,7 @@ if (!REAL) {
     const { page, ctx } = await open(390);
     const before = await page.textContent(".cal-strip");
     await page.click("#cal-tab-1");
-    ok(/next week|quiet/i.test(await page.textContent("#cal-sum")), "summary not switched");
+    ok(/next week/i.test(await page.textContent("#cal-sum")), "summary not switched");
     ok(await page.textContent(".cal-strip") !== before, "strip did not change");
     ok(await page.locator(".cal-d.is-today").count() === 0, "next week shows a today");
     await ctx.close();
