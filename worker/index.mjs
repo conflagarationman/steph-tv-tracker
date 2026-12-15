@@ -67,11 +67,21 @@ async function read(env) {
   if (res.status === 404) return { doc: emptyDoc(), sha: null };
   if (!res.ok) throw new Error(`read ${res.status}: ${await res.text()}`);
   const meta = await res.json();
+  // The contents API only inlines files up to 1 MB; past that `content` is empty and
+  // `encoding` is "none". Reading that as an empty doc would let the next save overwrite
+  // real progress, so fail instead: the caller answers 502 and the page keeps its copy.
+  if (meta.encoding === 'none' || typeof meta.content !== 'string' || (!meta.content && meta.size > 0)) {
+    throw new Error(`read: ${FILE} content not returned (size ${meta.size}, encoding ${meta.encoding})`);
+  }
   // atob is fine here: the payload is ASCII JSON, and Workers has no Buffer.
   const decoded = decodeURIComponent(escape(atob(meta.content.replace(/\n/g, ''))));
-  let doc;
-  try { doc = JSON.parse(decoded); } catch { doc = emptyDoc(); }
-  return { doc, sha: meta.sha };
+  // Unparseable or non-object content is treated as corrupt: the incoming save wins (as
+  // before), and `corrupt` labels that commit so the old version is easy to find in the data
+  // branch's history and restore.
+  let doc, corrupt = false;
+  try { doc = JSON.parse(decoded); } catch { doc = null; }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) { doc = emptyDoc(); corrupt = true; }
+  return { doc, sha: meta.sha, corrupt };
 }
 
 async function write(env, doc, sha, note) {
@@ -92,9 +102,11 @@ async function write(env, doc, sha, note) {
 async function syncWithRetry(env, incoming, attempts = 4) {
   let last;
   for (let i = 0; i < attempts; i++) {
-    const { doc, sha } = await read(env);
+    const { doc, sha, corrupt } = await read(env);
     const merged = pruneTombstones(merge(incoming, doc));
-    const res = await write(env, merged, sha, `${Object.keys(merged.overrides).length} shows`);
+    const note = `${Object.keys(merged.overrides).length} shows` +
+      (corrupt ? `; replaced unreadable ${FILE}, previous version is in this branch's history` : '');
+    const res = await write(env, merged, sha, note);
     if (res.ok) return merged;
     last = `${res.status}: ${await res.text()}`;
     // 409 conflict / 422 stale sha -> someone else won the race; re-read and retry.
@@ -109,7 +121,9 @@ async function syncWithRetry(env, incoming, attempts = 4) {
 async function autologWithRetry(env, plays, bases, attempts = 4) {
   let last;
   for (let i = 0; i < attempts; i++) {
-    const { doc, sha } = await read(env);
+    const { doc, sha, corrupt } = await read(env);
+    // Never auto-log onto a store we couldn't read: Jellyfin plays can wait for a person.
+    if (corrupt) throw new Error(`read: stored ${FILE} is unreadable; autolog skipped`);
     const result = applyAutolog({ ...emptyDoc(), ...doc }, plays, bases);
     if (!result.applied.length) return result;
     const merged = pruneTombstones(merge(result.doc, doc));
@@ -216,7 +230,10 @@ export default {
 
     try {
       if (request.method === 'GET') {
-        const { doc } = await read(env);
+        const { doc, corrupt } = await read(env);
+        // Never hand the page an empty doc for a store we couldn't read: a device would adopt
+        // it and blank its view and cached copy. A save (POST) is what repairs the file.
+        if (corrupt) return json({ error: `stored ${FILE} is unreadable` }, 502, origin);
         return json(doc, 200, origin);
       }
       if (request.method === 'POST') {
