@@ -173,6 +173,13 @@ await test('route: nothing to apply means no commit', async () => {
   assert.equal(gh.writes, 0);
 });
 
+await test('route: an unreadable store is never auto-logged onto', async () => {
+  const gh = fakeGitHub('not json{{');
+  const res = await call({ plays: [play], bases });
+  assert.equal(res.status, 502);
+  assert.equal(gh.writes, 0);
+});
+
 await test('route: wrong or missing key is refused before reading anything', async () => {
   globalThis.fetch = async () => { throw new Error('must not reach GitHub'); };
   assert.equal((await call({ plays: [play] }, { 'X-Autolog-Key': 'nope' })).status, 401);
