@@ -1899,13 +1899,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 4,
-      "ep": 6,
-      "airDate": "2026-12-06"
+      "ep": 7,
+      "airDate": "2026-12-13"
     },
     "nextAir": {
       "season": 4,
-      "ep": 7,
-      "airDate": "2026-12-13"
+      "ep": 8,
+      "airDate": "2026-12-20"
     },
     "watch": {
       "on": [
@@ -4701,6 +4701,7 @@
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
         "Amazon Prime Video Free with Ads",
+        "Tubi TV",
         "Amazon MX Player"
       ],
       "link": "https://www.themoviedb.org/tv/76479-the-boys/watch?locale=US"
