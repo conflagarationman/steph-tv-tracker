@@ -1441,9 +1441,11 @@ function renderCaughtUp(list){
 }
 
 function renderHistoryPanel(){
-  const history=[...loadHistory()].sort((a,b)=>new Date(b.at)-new Date(a.at));
+  const history=loadHistory();
   document.getElementById('wh-lbl').textContent=`📖 What you've watched (${history.length})`;
   if(!open.wh) return;
+  // loadHistory filters into a fresh array. Only the open diary needs it sorted.
+  history.sort((a,b)=>new Date(b.at)-new Date(a.at));
   const el=document.getElementById('wh-panel');
   if(!history.length){ el.innerHTML='<div class="empty">Nothing logged yet — every time you hit “I watched this”, it shows up here with the date, newest first.</div>'; return; }
   const actionLabel={watched:h=>`watched S${h.season}·E${h.ep}`, started:()=>'started watching', edited:h=>`set to S${h.season}·E${h.ep}`, finished:()=>'marked finished', dropped:()=>'dropped', resumed:h=>`resumed at S${h.season}·E${h.ep}`};
@@ -1462,12 +1464,12 @@ function renderHistoryPanel(){
   }).join('');
 }
 
-function renderPanels(){
-  const shows=liveShows();
+function renderPanels(shows=liveShows()){
   renderHistoryPanel();
-  const arch=shows.filter(g=>g.s==='done'||g.s==='dropped').sort((a,b)=>(b.cy||0)-(a.cy||0)||((b.cm??-1)-(a.cm??-1)));
+  const arch=shows.filter(g=>g.s==='done'||g.s==='dropped');
   document.getElementById('ar-lbl').textContent=`Archive (${arch.length})`;
   if(open.ar){
+    arch.sort((a,b)=>(b.cy||0)-(a.cy||0)||((b.cm??-1)-(a.cm??-1)));
     const bym={};
     arch.forEach(g=>{const k=`${g.cy||'?'}__${g.cm??'?'}`;if(!bym[k])bym[k]={year:g.cy,month:g.cm,shows:[]};bym[k].shows.push(g);});
     document.getElementById('ar-panel').innerHTML=Object.values(bym).sort((a,b)=>(b.year||0)-(a.year||0)||((b.month??-1)-(a.month??-1))).map(grp=>`<div class="mg"><div class="mh">${grp.month!=null?M[grp.month]+' '+grp.year:String(grp.year||'Unknown')}</div><div class="show-list grid">${grp.shows.map(g=>aC(g)).join('')}</div></div>`).join('');
@@ -1651,10 +1653,10 @@ function calEpisodeRow(e,isToday,byId){
     e.behind?`<span class="cal-tag behind">you're on S${g.season}</span>`:''].join('');
   return `<div class="cal-ep${isToday?' tonight':''}">${posterEl(g)}<div class="cal-ep-body"><div class="cal-ep-title">${esc(e.t)}</div><div class="cal-ep-meta"><span class="cal-se">S${e.season} · E${e.ep}</span>${tags}</div>${watch?`<div class="cal-watch">${watch}</div>`:''}</div>${isToday?'<span class="cal-new">✨ New tonight</span>':''}</div>`;
 }
-function renderCalendar(){
+function renderCalendar(shows=liveShows()){
   const box=document.getElementById('coming-up');
   if(!box) return;
-  const shows=liveShows(), byId={};
+  const byId={};
   shows.forEach(g=>{ byId[g.id]=g; });
   const wks=TvCalendar.weeks({shows,upcoming:UPCOMING,meta:SHOW_META,counts:EPISODE_COUNTS,today:todayStr()});
   const any=wks[0].some(d=>d.items.length)||wks[1].some(d=>d.items.length);
@@ -1707,8 +1709,8 @@ function render(){
   if(next) next.focus({preventScroll:true});
 }
 function renderAll(){
-  renderCalendar();
   const shows=liveShows();
+  renderCalendar(shows);
   let watching=shows.filter(g=>g.s==='watching');
   const queue=shows.filter(g=>g.s==='queue');
   const done=shows.filter(g=>g.s==='done');
@@ -1744,9 +1746,12 @@ function renderAll(){
     // On hold (dormant, with episodes left) is its own group under Up next (Jonny, 2026-11-20),
     // so Ready to watch and its count are only the shows she's actually watching. Caught-up
     // shows, dormant or not, stay in Caught up. No on-hold shows: the group isn't drawn.
-    const ready=watching.filter(g=>!isCaughtUp(g)&&!g.dormant);
-    const paused=watching.filter(g=>!isCaughtUp(g)&&g.dormant);
-    const caught=watching.filter(g=>isCaughtUp(g));
+    const ready=[], paused=[], caught=[];
+    for(const g of watching){
+      if(isCaughtUp(g)) caught.push(g);
+      else if(g.dormant) paused.push(g);
+      else ready.push(g);
+    }
     document.getElementById('onhold-head').style.display=paused.length?'':'none';
     document.getElementById('onhold-list').style.display=paused.length?'':'none';
     document.getElementById('onhold-count').textContent=`(${paused.length})`;
@@ -1756,8 +1761,8 @@ function renderAll(){
     document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qC(g,i+1)).join(''):'<div class="empty">Nothing up next.</div>';
     renderCaughtUp(caught);
   }
-  renderPanels();
-  renderNewReleases();
+  renderPanels(shows);
+  renderNewReleases(shows);
 }
 
 // ─── "New stuff to watch" banner ───────────────────────
@@ -1774,10 +1779,10 @@ function dismissReleases(keys){
   document.getElementById('new-releases').style.display='none';
 }
 // Anything TMDB has aired that she hasn't reached yet.
-function unwatchedReleases(){
+function unwatchedReleases(shows=liveShows()){
   const dismissed=loadDismissed();
   const out=[];
-  for(const g of liveShows()){
+  for(const g of shows){
     if(g.s!=='watching') continue;
     const m=SHOW_META[g.id];
     if(!m||!m.lastAired||g.season==null||g.ep==null) continue;
@@ -1792,8 +1797,8 @@ function unwatchedReleases(){
   // Newest first — if she's behind on several, the freshest is the interesting one.
   return out.sort((a,b)=>String(b.airDate||'').localeCompare(String(a.airDate||'')));
 }
-function renderNewReleases(){
-  const fresh=unwatchedReleases();
+function renderNewReleases(shows){
+  const fresh=unwatchedReleases(shows);
   const el=document.getElementById('new-releases');
   if(!fresh.length){ el.style.display='none'; return; }
   el.style.display='flex';

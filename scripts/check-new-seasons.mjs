@@ -58,6 +58,12 @@ const readJson = async (path, fallback) => {
   }
 };
 
+function mapEntry(title, found) {
+  return found.tmdbId
+    ? { tmdbId: found.tmdbId, title, matchedName: found.matchedName }
+    : { tmdbId: null, title, reason: 'not-found', rejected: found.rejected };
+}
+
 async function main() {
   const shows = JSON.parse(await fs.readFile('shows.json', 'utf8'));
   const map = await readJson('tmdb-map.json', {});
@@ -85,9 +91,7 @@ async function main() {
       searched++;
       try {
         const found = await findTmdbId(g.t, API_KEY);
-        entry = found.tmdbId
-          ? { tmdbId: found.tmdbId, title: g.t, matchedName: found.matchedName }
-          : { tmdbId: null, title: g.t, reason: 'not-found', rejected: found.rejected };
+        entry = mapEntry(g.t, found);
       } catch (e) {
         // Transient: leave it retryable. Permanent: mark it so we stop hammering TMDB.
         entry = { tmdbId: null, title: g.t, reason: e.transient ? 'error' : 'not-found', error: e.message };
@@ -117,9 +121,7 @@ async function main() {
       if (!usable && !entry.matchedName && !plausible(details, parseTitleYear(g.t).query)) {
         console.error(`Cached match for "${g.t}" looks wrong (tmdb ${entry.tmdbId} = "${details.name}", no poster/seasons) — re-searching.`);
         const found = await findTmdbId(g.t, API_KEY);
-        entry = found.tmdbId
-          ? { tmdbId: found.tmdbId, title: g.t, matchedName: found.matchedName }
-          : { tmdbId: null, title: g.t, reason: 'not-found', rejected: found.rejected };
+        entry = mapEntry(g.t, found);
         map[g.id] = entry;
         revalidated++;
         await sleep(250);
@@ -194,12 +196,13 @@ async function main() {
   await fs.writeFile('episode-counts.json', JSON.stringify(episodeCounts, null, 2) + '\n');
   await fs.writeFile('show-meta.json', JSON.stringify(meta, null, 2) + '\n');
 
-  const ended = Object.values(meta).filter((m) => m.status === 'Ended' || m.status === 'Canceled').length;
-  const returning = Object.values(meta).filter((m) => m.status === 'Returning Series').length;
-  const dated = Object.values(meta).filter((m) => m.nextAir).length;
-  const streamable = Object.values(meta).filter((m) => m.watch && m.watch.on.length).length;
+  const entries = Object.values(meta);
+  const ended = entries.filter((m) => m.status === 'Ended' || m.status === 'Canceled').length;
+  const returning = entries.filter((m) => m.status === 'Returning Series').length;
+  const dated = entries.filter((m) => m.nextAir).length;
+  const streamable = entries.filter((m) => m.watch && m.watch.on.length).length;
   const tally = {};
-  for (const m of Object.values(meta)) for (const p of (m.watch && m.watch.on) || []) tally[p] = (tally[p] || 0) + 1;
+  for (const m of entries) for (const p of (m.watch && m.watch.on) || []) tally[p] = (tally[p] || 0) + 1;
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
   console.log(`Matched ${matched}/${shows.length} shows (${searched} searched, ${retried} retried after an earlier failure, ${revalidated} re-checked for a bad cached match).`);
