@@ -51,8 +51,21 @@ test('one merged list per render, preserving order and separating caught-up show
   assert.equal(app.reads, 2);
   assert.equal(app.el('now').innerHTML, 'D');
   assert.equal(app.el('new-releases').style.display, 'none');
+});
+
+test('switching weeks redraws the next episode with current progress', () => {
+  const shows = [{ id: 1, t: 'Alpha', s: 'watching', season: 1, ep: 2 }];
+  const app = page(shows);
+  app.UPCOMING = { to: '2026-12-27', shows: {
+    1: [{ season: 3, ep: 1, airDate: '2026-12-21' }]
+  } };
+  app.renderAll();
+  assert.doesNotMatch(app.el('cal-day').innerHTML, /Alpha/);
+
+  shows[0] = { ...shows[0], season: 2, ep: 1 };
   app.calWeek(1);
-  assert.equal(app.reads, 3, 'a standalone calendar redraw still reads current progress');
+  assert.equal(app.reads, 2);
+  assert.match(app.el('cal-day').innerHTML, /Dec 21.*Alpha.*S3 · E1.*you're on S2/s);
 });
 
 test('closed panels count visible rows without sorting, open panels sort copies newest first', () => {
