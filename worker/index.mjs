@@ -230,7 +230,10 @@ export default {
 
     try {
       if (request.method === 'GET') {
-        const { doc } = await read(env);
+        const { doc, corrupt } = await read(env);
+        // Never hand the page an empty doc for a store we couldn't read: a device would adopt
+        // it and blank its view and cached copy. A save (POST) is what repairs the file.
+        if (corrupt) return json({ error: `stored ${FILE} is unreadable` }, 502, origin);
         return json(doc, 200, origin);
       }
       if (request.method === 'POST') {

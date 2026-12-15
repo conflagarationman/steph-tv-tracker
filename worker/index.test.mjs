@@ -22,11 +22,11 @@ const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 // Minimal in-memory stand-in for the contents API, including sha-based optimistic locking.
 function fakeGitHub({ file = null, failWrites = 0 } = {}) {
-  const state = { file, sha: file ? 'sha0' : null, commits: [], writes: 0 };
+  const state = { file, sha: file != null ? 'sha0' : null, commits: [], writes: 0 };
   globalThis.fetch = async (url, init = {}) => {
     const method = init.method || 'GET';
     if (method === 'GET') {
-      if (!state.file) return new Response('missing', { status: 404 });
+      if (state.file == null) return new Response('missing', { status: 404 });
       if (state.tooBig) return new Response(JSON.stringify({ content: '', encoding: 'none', size: 1048577, sha: state.sha }), { status: 200 });
       return new Response(JSON.stringify({ content: b64(state.file), encoding: 'base64', size: state.file.length, sha: state.sha }), { status: 200 });
     }
@@ -120,6 +120,25 @@ for (const bad of ['null', '[]', '"text"', '7']) {
     assert.match(gh.commits.at(-1), /replaced unreadable/);
   });
 }
+
+const getProgress = () => worker.fetch(new Request('https://w.dev/progress', { headers: { Origin: ORIGIN, 'X-Sync-Key': 'k' } }), env);
+
+for (const bad of ['', 'null', 'not json{{']) {
+  await test(`GET on an unreadable store (${JSON.stringify(bad)}) is a 502, never an empty doc`, async () => {
+    const gh = fakeGitHub({ file: bad });
+    const res = await getProgress();
+    assert.equal(res.status, 502);
+    assert.equal(gh.writes, 0);
+  });
+}
+
+await test('a zero-byte stored file is repaired by the next save, labelled', async () => {
+  const gh = fakeGitHub({ file: '' });
+  const res = await post({ overrides: { 5: { ep: 3, updatedAt: T1 } } });
+  assert.equal(res.status, 200);
+  assert.match(gh.commits.at(-1), /replaced unreadable/);
+  assert.equal((await getProgress()).status, 200);
+});
 
 await test('a readable store gets an ordinary commit message', async () => {
   const gh = fakeGitHub({ file: JSON.stringify({ version: 1, overrides: {}, customShows: {}, history: [], dismissed: [], historyRemoved: [] }) });
