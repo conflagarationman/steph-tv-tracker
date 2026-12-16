@@ -390,7 +390,6 @@
     "watch": {
       "on": [
         "Disney Plus",
-        "fuboTV",
         "YouTube TV",
         "Freeform"
       ],
@@ -984,13 +983,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 6,
-      "ep": 2,
-      "airDate": "2026-12-08"
+      "ep": 4,
+      "airDate": "2026-12-15"
     },
     "nextAir": {
       "season": 6,
-      "ep": 3,
-      "airDate": "2026-12-15"
+      "ep": 5,
+      "airDate": "2026-12-22"
     },
     "watch": {
       "on": [
@@ -2055,15 +2054,11 @@
   "127": {
     "status": "Returning Series",
     "lastAired": {
-      "season": 6,
-      "ep": 3,
-      "airDate": "2025-12-16"
-    },
-    "nextAir": {
       "season": 7,
-      "ep": 1,
+      "ep": 4,
       "airDate": "2026-12-15"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
@@ -4701,7 +4696,6 @@
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
         "Amazon Prime Video Free with Ads",
-        "Tubi TV",
         "Amazon MX Player"
       ],
       "link": "https://www.themoviedb.org/tv/76479-the-boys/watch?locale=US"
