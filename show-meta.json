@@ -74,7 +74,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "Peacock Premium",
         "Peacock Premium Plus"
@@ -244,7 +243,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/4556-scrubs/watch?locale=US"
@@ -515,7 +513,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "Mometu",
         "Tubi TV"
@@ -771,6 +768,7 @@
       "on": [
         "Hulu",
         "Peacock Premium",
+        "Philo",
         "Peacock Premium Plus"
       ],
       "link": "https://www.themoviedb.org/tv/18347-community/watch?locale=US"
@@ -868,7 +866,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "Peacock Premium",
         "YouTube TV",
@@ -1270,7 +1267,6 @@
     "watch": {
       "on": [
         "Netflix",
-        "Disney Plus",
         "fuboTV",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
@@ -1423,7 +1419,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Disney Plus",
         "Hulu",
         "Amazon Prime Video with Ads"
       ],
@@ -1484,7 +1479,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/203178-not-dead-yet/watch?locale=US"
@@ -2282,7 +2276,11 @@
       "ep": 10,
       "airDate": "2026-02-05"
     },
-    "nextAir": null,
+    "nextAir": {
+      "season": 5,
+      "ep": 1,
+      "airDate": "2027-02-11"
+    },
     "watch": {
       "on": [
         "Netflix",
@@ -2314,7 +2312,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "fuboTV",
         "YouTube TV"
@@ -2442,6 +2439,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -2941,7 +2939,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Disney Plus",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
         "Paramount Plus Apple TV channel",
@@ -3063,6 +3060,7 @@
       "on": [
         "Amazon Prime Video",
         "Peacock Premium",
+        "Philo",
         "Amazon Prime Video with Ads",
         "Peacock Premium Plus",
         "The Roku Channel"
@@ -3249,7 +3247,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/258902-english-teacher/watch?locale=US"
@@ -3300,7 +3297,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/114478-star-wars-visions/watch?locale=US"
@@ -3431,7 +3427,6 @@
     },
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "fuboTV",
         "YouTube TV",
@@ -3667,7 +3662,6 @@
     "watch": {
       "on": [
         "Hulu",
-        "fuboTV",
         "HBO Max Amazon Channel",
         "Philo",
         "YouTube TV",
@@ -3781,7 +3775,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "The Roku Channel"
       ],
@@ -4711,7 +4704,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "fuboTV"
       ],
