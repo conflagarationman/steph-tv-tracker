@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T05:30:59.114Z",
+  "updatedAt": "2026-12-17T05:31:06.052Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -144,11 +144,11 @@
     },
     "194": {
       "season": 52,
-      "ep": 7,
-      "epsWatched": 1016,
-      "lastWatched": "2026-12-09",
+      "ep": 8,
+      "epsWatched": 1017,
+      "lastWatched": "2026-12-17",
       "dormant": false,
-      "updatedAt": "2026-12-09T06:09:16.797Z"
+      "updatedAt": "2026-12-17T05:31:04.333Z"
     },
     "202": {
       "season": 4,
@@ -807,6 +807,14 @@
     }
   },
   "history": [
+    {
+      "id": 194,
+      "title": "Saturday Night Live",
+      "action": "watched",
+      "season": 52,
+      "ep": 8,
+      "at": "2026-12-17T05:31:04.332Z"
+    },
     {
       "id": 213,
       "title": "Ghosts (US)",
