@@ -354,7 +354,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Peacock Premium",
         "Peacock Premium Plus"
       ],
@@ -388,6 +387,7 @@
     "watch": {
       "on": [
         "Disney Plus",
+        "fuboTV",
         "YouTube TV",
         "Freeform"
       ],
@@ -2603,7 +2603,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Peacock Premium",
         "YouTube TV",
         "TBS",
@@ -3662,6 +3661,7 @@
     "watch": {
       "on": [
         "Hulu",
+        "fuboTV",
         "HBO Max Amazon Channel",
         "Philo",
         "YouTube TV",
@@ -5162,7 +5162,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Disney Plus",
         "Hulu",
         "Amazon Prime Video with Ads"
       ],
