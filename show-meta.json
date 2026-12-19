@@ -497,7 +497,6 @@
       "on": [
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
-        "Philo",
         "Xumo Play"
       ],
       "link": "https://www.themoviedb.org/tv/7482-leverage/watch?locale=US"
@@ -930,11 +929,7 @@
       "ep": 8,
       "airDate": "2026-02-03"
     },
-    "nextAir": {
-      "season": 3,
-      "ep": 1,
-      "airDate": "2027-06-21"
-    },
+    "nextAir": null,
     "watch": {
       "on": [
         "Amazon Prime Video",
@@ -2638,10 +2633,7 @@
     },
     "nextAir": null,
     "watch": {
-      "on": [
-        "Netflix",
-        "Netflix Standard with Ads"
-      ],
+      "on": [],
       "link": "https://www.themoviedb.org/tv/62688-supergirl/watch?locale=US"
     }
   },
@@ -3663,7 +3655,6 @@
         "Hulu",
         "fuboTV",
         "HBO Max Amazon Channel",
-        "Philo",
         "YouTube TV",
         "HBO Max"
       ],
@@ -4071,13 +4062,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 2,
-      "ep": 2,
-      "airDate": "2026-12-11"
+      "ep": 3,
+      "airDate": "2026-12-18"
     },
     "nextAir": {
       "season": 2,
-      "ep": 3,
-      "airDate": "2026-12-18"
+      "ep": 4,
+      "airDate": "2026-12-25"
     },
     "watch": {
       "on": [
@@ -4349,7 +4340,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "YouTube TV",
         "USA Network"
