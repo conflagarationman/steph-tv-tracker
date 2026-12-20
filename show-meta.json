@@ -1335,7 +1335,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/4626-ugly-betty/watch?locale=US"
@@ -2434,7 +2433,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -3142,13 +3140,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 52,
-      "ep": 8,
-      "airDate": "2026-12-12"
+      "ep": 9,
+      "airDate": "2026-12-19"
     },
     "nextAir": {
       "season": 52,
-      "ep": 9,
-      "airDate": "2026-12-19"
+      "ep": 10,
+      "airDate": "2027-01-23"
     },
     "watch": {
       "on": [
