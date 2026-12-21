@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:21:35.150Z",
+  "updatedAt": "2026-12-21T04:21:42.189Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -328,11 +328,11 @@
     },
     "1792727189147": {
       "season": 1,
-      "ep": 9,
-      "epsWatched": 9,
+      "ep": 12,
+      "epsWatched": 12,
       "lastWatched": "2026-12-20",
       "dormant": false,
-      "updatedAt": "2026-12-21T04:21:33.104Z"
+      "updatedAt": "2026-12-21T04:21:40.532Z"
     },
     "1796963106253": {
       "season": 1,
@@ -807,6 +807,30 @@
     }
   },
   "history": [
+    {
+      "id": 1792727189147,
+      "title": "VisionQuest",
+      "action": "watched",
+      "season": 1,
+      "ep": 12,
+      "at": "2026-12-21T04:21:40.532Z"
+    },
+    {
+      "id": 1792727189147,
+      "title": "VisionQuest",
+      "action": "watched",
+      "season": 1,
+      "ep": 11,
+      "at": "2026-12-21T04:21:39.500Z"
+    },
+    {
+      "id": 1792727189147,
+      "title": "VisionQuest",
+      "action": "watched",
+      "season": 1,
+      "ep": 10,
+      "at": "2026-12-21T04:21:38.388Z"
+    },
     {
       "id": 1792727189147,
       "title": "VisionQuest",
