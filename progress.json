@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:22:20.556Z",
+  "updatedAt": "2026-12-21T04:23:10.842Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -336,11 +336,11 @@
     },
     "1792727189147": {
       "season": 1,
-      "ep": 13,
+      "ep": 8,
       "epsWatched": 13,
       "lastWatched": "2026-12-20",
       "dormant": false,
-      "updatedAt": "2026-12-21T04:21:44.819Z"
+      "updatedAt": "2026-12-21T04:23:08.971Z"
     },
     "1796963106253": {
       "season": 1,
@@ -815,6 +815,14 @@
     }
   },
   "history": [
+    {
+      "id": 1792727189147,
+      "title": "VisionQuest",
+      "action": "edited",
+      "season": 1,
+      "ep": 8,
+      "at": "2026-12-21T04:23:08.971Z"
+    },
     {
       "id": 245,
       "title": "Percy Jackson and the Olympians",
