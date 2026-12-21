@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:23:28.334Z",
+  "updatedAt": "2026-12-21T04:23:36.625Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -144,11 +144,11 @@
     },
     "194": {
       "season": 52,
-      "ep": 8,
-      "epsWatched": 1017,
-      "lastWatched": "2026-12-17",
+      "ep": 9,
+      "epsWatched": 1018,
+      "lastWatched": "2026-12-20",
       "dormant": false,
-      "updatedAt": "2026-12-17T05:31:04.333Z"
+      "updatedAt": "2026-12-21T04:23:34.936Z"
     },
     "202": {
       "season": 4,
@@ -818,6 +818,14 @@
     }
   },
   "history": [
+    {
+      "id": 194,
+      "title": "Saturday Night Live",
+      "action": "watched",
+      "season": 52,
+      "ep": 9,
+      "at": "2026-12-21T04:23:34.936Z"
+    },
     {
       "id": 1792727189147,
       "title": "VisionQuest",
