@@ -985,7 +985,6 @@
     },
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/107113-only-murders-in-the-building/watch?locale=US"
@@ -1886,14 +1885,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 4,
-      "ep": 7,
-      "airDate": "2026-12-13"
-    },
-    "nextAir": {
-      "season": 4,
       "ep": 8,
       "airDate": "2026-12-20"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "HBO Max Amazon Channel",
@@ -1958,7 +1953,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "Pluto TV"
       ],
@@ -2177,7 +2171,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/122066-the-dropout/watch?locale=US"
@@ -2563,7 +2556,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/126308-shogun/watch?locale=US"
@@ -3252,6 +3244,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -4934,7 +4927,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Disney Plus",
         "Hulu",
         "The Roku Channel"
       ],
@@ -5414,13 +5406,13 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 5,
-      "ep": 10,
-      "airDate": "2026-12-13"
+      "ep": 11,
+      "airDate": "2026-12-20"
     },
     "nextAir": {
       "season": 5,
-      "ep": 11,
-      "airDate": "2026-12-20"
+      "ep": 12,
+      "airDate": "2026-12-27"
     },
     "watch": {
       "on": [
