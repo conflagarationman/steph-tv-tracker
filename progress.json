@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:23:36.625Z",
+  "updatedAt": "2026-12-21T04:26:36.875Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -86,6 +86,14 @@
       "lastWatched": "2026-12-18",
       "dormant": false,
       "updatedAt": "2026-12-18T05:33:07.152Z"
+    },
+    "127": {
+      "season": 7,
+      "ep": 1,
+      "epsWatched": 31,
+      "lastWatched": "2026-12-20",
+      "dormant": false,
+      "updatedAt": "2026-12-21T04:26:34.480Z"
     },
     "137": {
       "ep": 7,
@@ -818,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 127,
+      "title": "My Next Guest Needs No Introduction With David Letterman",
+      "action": "watched",
+      "season": 7,
+      "ep": 1,
+      "at": "2026-12-21T04:26:34.479Z"
+    },
     {
       "id": 194,
       "title": "Saturday Night Live",
