@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:21:02.266Z",
+  "updatedAt": "2026-12-21T04:21:32.212Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -296,11 +296,11 @@
     },
     "337": {
       "season": 5,
-      "ep": 9,
-      "epsWatched": 52,
-      "lastWatched": "2026-12-02",
+      "ep": 10,
+      "epsWatched": 53,
+      "lastWatched": "2026-12-20",
       "dormant": false,
-      "updatedAt": "2026-12-02T05:12:53.576Z"
+      "updatedAt": "2026-12-21T04:21:30.059Z"
     },
     "1784868238318": {
       "season": 2,
@@ -807,6 +807,14 @@
     }
   },
   "history": [
+    {
+      "id": 337,
+      "title": "Animal Control",
+      "action": "watched",
+      "season": 5,
+      "ep": 10,
+      "at": "2026-12-21T04:21:30.058Z"
+    },
     {
       "id": 1792244655056,
       "title": "Eternally Yours",
