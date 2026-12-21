@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T04:22:14.550Z",
+  "updatedAt": "2026-12-21T04:22:20.556Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -217,6 +217,14 @@
       "lastWatched": "2026-07-16",
       "dormant": false,
       "updatedAt": "2026-07-17T02:57:08.843Z"
+    },
+    "245": {
+      "season": 3,
+      "ep": 1,
+      "epsWatched": 17,
+      "lastWatched": "2026-12-20",
+      "dormant": false,
+      "updatedAt": "2026-12-21T04:22:18.862Z"
     },
     "248": {
       "season": 2,
@@ -807,6 +815,14 @@
     }
   },
   "history": [
+    {
+      "id": 245,
+      "title": "Percy Jackson and the Olympians",
+      "action": "watched",
+      "season": 3,
+      "ep": 1,
+      "at": "2026-12-21T04:22:18.861Z"
+    },
     {
       "id": 1784868238318,
       "title": "The Paper",
