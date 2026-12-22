@@ -148,6 +148,38 @@ await test("tonight.js not loading leaves the whole old page, working", async ()
   eq(errors, []); await ctx.close();
 });
 
+await test("tonight.css not loading means the old page, with its lists built", async () => {
+  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.css", r => r.abort()) });
+  eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#look-switch").isVisible()], [false, 12, false]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("only one show ready: after its finale the button starts the next season", async () => {
+  const { page, errors, ctx } = await open(390, { shows: [SHOWS[1]] });
+  await page.click("#tn-big"); eq(await at(page, "#tn-big"), "Start the next season");
+  await page.click("#tn-big"); eq(await at(page, "#tn-ep"), "Next: S2 E1"); eq(await page.locator(".tn-p.fin").count(), 0);
+  eq(errors, []); await ctx.close();
+});
+
+await test("with motion on, a real swipe picks the next show and the button logs that one", async () => {
+  const { page, errors, ctx } = await open(390, { reducedMotion: "no-preference" });
+  const box = await page.locator("#tn-deck").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const t = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
+  await t("touchStart", 300); for (let x = 280; x >= 100; x -= 20) { await t("touchMove", x); await page.waitForTimeout(16); } await t("touchEnd");
+  await page.waitForTimeout(1200);
+  eq(await at(page, "#tn-title"), "Finale");
+  await page.click("#tn-big");
+  eq(await page.evaluate(() => [overrides[2].ep, overrides[1]]), [8, null]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("a synced poster path that isn't a TMDB path never reaches the page", async () => {
+  const bad = '/x"><img src=x onerror="window.__bad=1">';
+  const { page, errors, ctx } = await open(390, { ls: { "tvtracker-progress": JSON.stringify({ version: 1, overrides: {}, history: [], dismissed: [], historyRemoved: [], customShows: { 900: { id: 900, t: "Custom", s: "watching", season: 1, ep: 1, lastWatched: "2026-12-21", tmdb: { id: 5, poster: bad } } } }) } });
+  eq(await page.evaluate(() => [Object.values(POSTERS).some(p => /[<>"]/.test(p)), window.__bad]), [false, null]);
+  eq(errors, []); await ctx.close();
+});
+
 await test("shows not arriving: the message is on the page, not folded away", async () => {
   const { page, ctx } = await open(390, { ready: "body.load-failed", routes: p => p.route("**/shows.json*", r => r.abort()) });
   eq([await page.locator("#now .load-error").isVisible(), await page.locator("#tonight").isVisible()], [true, false]);

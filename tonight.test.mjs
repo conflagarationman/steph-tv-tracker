@@ -23,6 +23,9 @@ test('a season ends only at a known count with nothing later in it still to air'
   assert.equal(Tonight.endsSeason({ 2: 10 }, 2, 10, { season: 2, ep: 11 }), false);
   assert.equal(Tonight.endsSeason(undefined, 2, 10, null), false);
 });
+test('past a stale episode count is not another finale', () => {
+  assert.equal(Tonight.endsSeason({ 2: 10 }, 2, 11, null), false);
+});
 test('the badge needs something ahead of her that aired in the last week', () => {
   const g = { season: 2, ep: 3 }, on = (season, ep, airDate) => Tonight.badge({ season, ep, airDate }, g, '2026-12-22');
   assert.equal(on(2, 4, '2026-12-22'), 'New today');

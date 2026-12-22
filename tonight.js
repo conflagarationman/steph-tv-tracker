@@ -35,7 +35,7 @@ var Tonight = (function () {
   }
   // Is (season, ep) the end of that season? Only with a known count and nothing later in it still to air.
   function endsSeason(counts, season, ep, upcoming) {
-    if (!counts || !counts[season] || ep < counts[season]) return false;
+    if (!counts || !counts[season] || ep !== counts[season]) return false;   // past a stale count is not another finale
     return !(upcoming && upcoming.season === season && upcoming.ep > ep);
   }
   // The badge on a poster: her show has something that aired in the last week and is ahead of her.
@@ -54,7 +54,9 @@ var Tonight = (function () {
   // ─── Which look, and night ────────────────────────────
   var root = document.documentElement, $ = function (id) { return document.getElementById(id); };
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var look = pickLook(location.search, stored(), EVERYONE);
+  // A stylesheet that didn't arrive (scripts wait for it, so this is known here) means the old look.
+  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '1'; }
+  var bare = !styled(), look = bare ? 'classic' : pickLook(location.search, stored(), EVERYONE);
   function on() { return look === 'tonight'; }
   function tick() {
     root.toggleAttribute('data-night', on() && isNight(new Date().getHours()));
@@ -129,7 +131,7 @@ var Tonight = (function () {
     var fin = closed(g), caught = isCaughtUp(g), n = nextEpisode(g), counts = EPISODE_COUNTS[g.id], up = upcomingEpisode(g), html, act = 'watch';
     if (caught && !isWaiting(g)) { html = '<b>That was the last one</b>'; act = 'finish'; }
     else if (caught) { html = '<b>' + (fin ? 'Season ' + g.season + ' finished' : 'Caught up') + '</b>' + (up ? ' S' + up.season + ' E' + up.ep + ' airs ' + fmtDateShort(up.airDate) : ''); act = 'next'; }
-    else if (fin) { html = '<b>Season ' + g.season + ' finished</b>'; act = 'next'; }
+    else if (fin) { html = '<b>Season ' + g.season + ' finished</b>'; act = deck.length < 2 ? 'open' : 'next'; }
     else {
       var on1 = watchServices(g)[0];
       html = 'Next: <b class="tn-roll">S' + n.season + ' E' + n.ep + '</b>' + (on1 ? ' on ' + esc(on1) : '') + (endsSeason(counts, n.season, n.ep, up) ? ', the finale' : '');
@@ -145,7 +147,7 @@ var Tonight = (function () {
     $('tn-dots').innerHTML = total && total <= 30 ? Array.from({ length: total }, function (_, i) { return '<i' + (i < done ? ' class="on"' : '') + '></i>'; }).join('') : '';
     big.hidden = act === 'next' && deck.length < 2;
     big.dataset.act = act;
-    big.textContent = act === 'watch' ? '✓ I watched this, bitch!' : act === 'finish' ? '✓ Mark finished' : 'Next show';
+    big.textContent = act === 'watch' ? '✓ I watched this, bitch!' : act === 'finish' ? '✓ Mark finished' : act === 'open' ? 'Start the next season' : 'Next show';
     $('tn-tools').innerHTML = (act === 'watch' && g.season != null && g.ep != null && getTmdbId(g.id) ? '<button type="button" data-tool="recap">Previously on…</button>' : '')
       + '<button type="button" data-tool="episodes">Episodes</button><button type="button" data-tool="edit">Fix my spot</button>';
   }
@@ -179,6 +181,7 @@ var Tonight = (function () {
       paintDeck(); paintNow();
     } else if (p) { p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
   }
+  function reopen(id) { delete curtain[id]; paintDeck(); paintNow(); }
   function nextShow() {
     var i = deck.indexOf(cur), n = deck.length;
     for (var k = 1; k <= n; k++) { var id = deck[(i + k) % n]; if (!closed(shows[id]) && !isCaughtUp(shows[id])) return center(id); }
@@ -207,12 +210,12 @@ var Tonight = (function () {
     if (b.id === 'look-switch') return setLook(on() ? 'classic' : 'tonight');
     if (b.id === 'find-toggle') return find(!root.hasAttribute('data-find'));
     if (b.id === 'all-toggle') { listsOpen = !listsOpen; root.toggleAttribute('data-lists', listsOpen); return render(); }
-    if (b.id === 'tn-big') return b.dataset.act === 'watch' ? watched(cur) : b.dataset.act === 'finish' ? markFinished(cur) : nextShow();
+    if (b.id === 'tn-big') return b.dataset.act === 'watch' ? watched(cur) : b.dataset.act === 'finish' ? markFinished(cur) : b.dataset.act === 'open' ? reopen(cur) : nextShow();
     if (b.dataset.tick) return watched(Number(b.dataset.tick));
     var id = Number(b.dataset.id) || cur;
     if (b.classList.contains('tn-p')) {
       if (id !== cur) return center(id);
-      if (closed(shows[id])) { delete curtain[id]; paintDeck(); return paintNow(); }
+      if (closed(shows[id])) return reopen(id);
       return openEpisodes(id);
     }
     if (b.dataset.tool === 'recap') openRecap(id);
@@ -220,6 +223,7 @@ var Tonight = (function () {
     else if (b.dataset.tool === 'edit') openEdit(id);
   }
   document.addEventListener('DOMContentLoaded', function () {
+    if (bare) return ['tonight', 'find-toggle', 'all-toggle', 'find-any', 'look-switch'].forEach(function (id) { if ($(id)) $(id).style.display = 'none'; });
     paintSwitch();
     document.addEventListener('click', tap);
     $('tn-deck').addEventListener('scroll', scrolled, { passive: true });
@@ -231,7 +235,8 @@ var Tonight = (function () {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
     tick();
-    if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) { touched = false; acted = {}; curtain = {}; drawn = null; if (on() && SH.length) render(); }
+    if (document.querySelector('dialog[open]')) return;   // never redraw behind something she has open
+    if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) { touched = false; acted = {}; curtain = {}; drawn = null; if (on() && SH.length) renderKeepingPosition(); }
   });
 
   api.on = on; api.paint = paint; api.go = go; api.setLook = setLook;
