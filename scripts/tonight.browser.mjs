@@ -75,9 +75,12 @@ await test("watched: logs the episode, keeps the deck still, and Undo puts it ba
   await bring(page, 3 - 1);
   const order = () => page.locator(".tn-p").evaluateAll(e => e.map(x => x.dataset.id).join());
   await bring(page, 1); const before = await order();
+  const row = await page.locator(".tn-row").first().elementHandle();
   await page.click("#tn-big");
   eq(await at(page, "#tn-ep"), "Next: S2 E5"); eq(await order(), before, "deck moved");
   eq(await page.evaluate(() => [overrides[1].season, overrides[1].ep, progress.history[0].action]), [2, 4, "watched"]);
+  await page.waitForFunction(() => document.querySelector("#total-eps").textContent === "61");
+  eq(await row.evaluate(el => el.isConnected), true, "regular episode rebuilt the rows");
   await page.click(".undo-btn");
   eq(await at(page, "#tn-ep"), "Next: S2 E4"); eq(await page.evaluate(() => progress.history.length), 0);
   eq(errors, []); await ctx.close();
@@ -100,7 +103,11 @@ await test("finale: the curtain closes, Undo opens it, and Next show moves on", 
 
 await test("caught up mid-season says when the next one airs, with no curtain; a show that is over offers Mark finished", async () => {
   const { page, errors, ctx } = await open(390);
-  await bring(page, 3); await page.click("#tn-big");
+  await bring(page, 3);
+  const poster = await page.locator('.tn-p[data-id="3"]').elementHandle();
+  await page.click("#tn-big");
+  await page.waitForFunction(() => document.querySelectorAll(".tn-p").length === 9);
+  eq(await poster.evaluate(el => el.isConnected), true, "lost the snap target");
   eq(await at(page, "#tn-ep"), "Caught up S4 E4 airs Dec 29"); eq(await page.locator(".tn-p.fin").count(), 0, "curtain");
   await bring(page, 4); await page.click("#tn-big");
   eq(await at(page, "#tn-big"), "✓ Mark finished");
@@ -167,13 +174,32 @@ await test("only one show ready: after its finale the button starts the next sea
   eq(errors, []); await ctx.close();
 });
 
+await test("long titles and thirty dots keep the button and following rows still", async () => {
+  const shows = SHOWS.map(g => g.id === 2 ? { ...g, t: "A very long title ".repeat(8) } : g);
+  const { page, errors, ctx } = await open(390, { shows, routes: p => p.route("**/episode-counts.json*", r => r.fulfill({ json: { ...COUNTS, 2: { 1: 30 } } })) });
+  const positions = () => page.evaluate(() => ["#tn-big", "#tn-also"].map(s => document.querySelector(s).getBoundingClientRect().top));
+  const before = await positions();
+  await bring(page, 2);
+  eq(await page.locator("#tn-dots i").count(), 30);
+  eq(await positions(), before);
+  eq(errors, []); await ctx.close();
+});
+
 await test("with motion on, a real swipe picks the next show and the button logs that one", async () => {
   const { page, errors, ctx } = await open(390, { reducedMotion: "no-preference" });
   const box = await page.locator("#tn-deck").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
   const t = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
-  await t("touchStart", 300); for (let x = 280; x >= 100; x -= 20) { await t("touchMove", x); await page.waitForTimeout(16); } await t("touchEnd");
-  await page.waitForTimeout(1200);
+  await t("touchStart", 300);
+  for (let x = 280; x >= 100; x -= 20) { await t("touchMove", x); await page.waitForTimeout(16); }
+  await page.waitForTimeout(200);
+  if (await page.locator("#tn-deck").evaluate(d => d.scrollLeft < 130)) throw new Error("did not cross the midpoint");
+  await page.evaluate(() => adoptProgress({ version: 1, history: [], customShows: {}, overrides: { 3: { s: "done" } } }));
+  eq(await page.locator('.tn-p[data-id="3"]').count(), 1, "sync rebuilt the deck during drag");
+  eq(await at(page, "#tn-title"), "Finale", "the words wait for the swipe to end");
+  await t("touchEnd");
+  await page.waitForFunction(() => !document.querySelector('.tn-p[data-id="3"]'), null, { timeout: 4000 });
   eq(await at(page, "#tn-title"), "Finale");
+  eq(await page.locator('.tn-p[data-id="3"]').count(), 0, "sync still pending after snap");
   await page.click("#tn-big");
   eq(await page.evaluate(() => [overrides[2].ep, overrides[1]]), [8, null]);
   eq(errors, []); await ctx.close();

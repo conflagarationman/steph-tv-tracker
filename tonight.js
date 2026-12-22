@@ -68,6 +68,7 @@ var Tonight = (function () {
   tick();
   setInterval(tick, 60000);
   function setLook(name) {
+    moving = false; pending = null;
     look = name;
     try { localStorage.setItem(KEY, name); } catch (e) {}
     root.setAttribute('data-look', name);
@@ -93,9 +94,10 @@ var Tonight = (function () {
     return g.custom ? nextEpisode(Object.assign({}, g, { season: season, ep: ep })).season > season : endsSeason(EPISODE_COUNTS[g.id], season, ep, upcomingEpisode(g));
   }
   function paint(ready, paused, all, filtering) {
+    pending = null;
     tick();
     $('tonight').hidden = filtering;
-    if (filtering) return;
+    if (filtering) { moving = false; return; }
     shows = {};
     all = all.filter(sound); ready = ready.filter(sound);
     all.forEach(function (g) { shows[g.id] = g; });
@@ -109,46 +111,60 @@ var Tonight = (function () {
   function paintDeck() {
     var el = $('tn-deck'), key = deck.map(function (id) { return id + (POSTERS[id] || ''); }).join();
     if (key !== drawn) {
-      drawn = key;
-      el.innerHTML = deck.map(function (id, i) {
+      // Catching up can add a ready show. Keep the current snap target and its animation.
+      var append = drawn && key.indexOf(drawn + ',') === 0;
+      var start = append ? el.childElementCount : 0;
+      var html = deck.slice(start).map(function (id) {
         var g = shows[id], src = poster(g, 'w342'), color = posterColor(g.t);
         return '<button type="button" class="tn-p" data-id="' + id + '" data-fkey="tnp-' + id + '" aria-label="' + esc(g.t) + '"><span class="tn-letter" style="background:' + color + '18;color:' + color + '">' + esc(g.t) + '</span>'
-          + (src ? '<img src="' + src + '" alt="" width="342" height="513" decoding="async"' + (i > 2 ? ' loading="lazy"' : '') + ' onerror="this.remove()">' : '')
+          + (src ? '<img src="' + esc(src) + '" alt="" width="342" height="513" decoding="async" onerror="this.remove()"><span class="tn-shade"></span>' : '')
           + '<span class="tn-new"></span><span class="tn-stamp" aria-hidden="true">WATCHED</span><span class="tn-cur a"></span><span class="tn-cur b"></span><span class="tn-end"><b>The end</b><span></span></span></button>';
       }).join('');
-      center(cur, true);
+      if (append) el.insertAdjacentHTML('beforeend', html);
+      else {
+        var replacing = !!el.querySelector('button');
+        el.innerHTML = html;
+        if (replacing && cur != null) center(cur, true);
+      }
+      drawn = key;
+      for (var i = start; i < el.children.length; i++) {
+        var img = el.children[i].querySelector('img');
+        if (img && img.decode) img.decode().catch(function () {});
+      }
     }
-    el.querySelectorAll('.tn-p').forEach(function (p) {
-      var g = shows[p.dataset.id], fin = closed(g), counts = EPISODE_COUNTS[g.id];
-      var last = (SHOW_META[g.id] || {}).lastAired, b = badge(last, g, todayStr());
-      if (b && loadDismissed().includes(releaseKey({ id: g.id, season: last.season, ep: last.ep }))) b = '';   // dismissed in the old look
-      p.classList.toggle('fin', fin);
-      p.querySelector('.tn-new').textContent = b;
-      if (fin) p.querySelector('.tn-end span').textContent = 'Season ' + g.season + (counts && counts[g.season] ? ', ' + counts[g.season] + ' episodes' : '');
-    });
+    el.querySelectorAll('.tn-p').forEach(paintPoster);
+  }
+  function paintPoster(p) {
+    var g = shows[p.dataset.id], fin = closed(g), counts = EPISODE_COUNTS[g.id];
+    var last = (SHOW_META[g.id] || {}).lastAired, b = badge(last, g, todayStr());
+    if (b && loadDismissed().includes(releaseKey({ id: g.id, season: last.season, ep: last.ep }))) b = '';   // dismissed in the old look
+    p.classList.toggle('fin', fin);
+    p.querySelector('.tn-new').textContent = b;
+    if (fin) p.querySelector('.tn-end span').textContent = 'Season ' + g.season + (counts && counts[g.season] ? ', ' + counts[g.season] + ' episodes' : '');
   }
   function paintNow() {
     var g = shows[cur], big = $('tn-big');
     $('tn-now').classList.toggle('none', !g);
+    $('tn-tools').hidden = !g;
     if (!g) {
       $('tn-title').textContent = "You're all caught up";
       $('tn-ep').textContent = 'Nothing waiting tonight.';
-      $('tn-dots').innerHTML = ''; $('tn-tools').innerHTML = ''; big.hidden = true; epDrawn = '';
+      $('tn-dots').innerHTML = ''; big.hidden = true; epDrawn = '';
       return;
     }
     var fin = closed(g), caught = isCaughtUp(g), n = nextEpisode(g), counts = EPISODE_COUNTS[g.id], up = upcomingEpisode(g), html, act = 'watch';
     if (caught && !isWaiting(g)) { html = '<b>That was the last one</b>'; act = 'finish'; }
-    else if (caught) { html = '<b>' + (fin ? 'Season ' + g.season + ' finished' : 'Caught up') + '</b>' + (up ? ' S' + up.season + ' E' + up.ep + ' airs ' + fmtDateShort(up.airDate) : ''); act = 'next'; }
+    else if (caught) { html = '<b>' + (fin ? 'Season ' + g.season + ' finished' : 'Caught up') + '</b>' + (up ? ' S' + esc(up.season) + ' E' + esc(up.ep) + ' airs ' + esc(fmtDateShort(up.airDate)) : ''); act = 'next'; }
     else if (fin) { html = '<b>Season ' + g.season + ' finished</b>'; act = deck.length < 2 ? 'open' : 'next'; }
     else {
       var on1 = watchServices(g)[0];
       html = 'Next: <b class="tn-roll">S' + n.season + ' E' + n.ep + '</b>' + (on1 ? ' on ' + esc(on1) : '') + (ends(g, n.season, n.ep) ? ', the finale' : '');
     }
-    var key = cur + html;
+    var key = cur + ':' + html;
     if (key !== epDrawn) {
       $('tn-title').textContent = g.t;
       $('tn-ep').innerHTML = html;
-      if (epDrawn.indexOf(cur + '') === 0) { var r = $('tn-ep').querySelector('.tn-roll'); if (r) r.classList.add('in'); }
+      if (epDrawn.indexOf(cur + ':') === 0) { var r = $('tn-ep').querySelector('.tn-roll'); if (r) r.classList.add('in'); }
       epDrawn = key;
     }
     var season = act === 'watch' ? n.season : g.season, total = counts && counts[season], done = act === 'watch' ? n.ep - 1 : g.ep;
@@ -156,14 +172,13 @@ var Tonight = (function () {
     big.hidden = act === 'next' && deck.length < 2;
     big.dataset.act = act;
     big.textContent = act === 'watch' ? '✓ I watched this, bitch!' : act === 'finish' ? '✓ Mark finished' : act === 'open' ? 'Start the next season' : 'Next show';
-    $('tn-tools').innerHTML = (act === 'watch' && g.season != null && g.ep != null && getTmdbId(g.id) ? '<button type="button" data-tool="recap">Previously on…</button>' : '')
-      + '<button type="button" data-tool="episodes">Episodes</button><button type="button" data-tool="edit">Fix my spot</button>';
+    $('tn-recap').hidden = !(act === 'watch' && g.season != null && g.ep != null && getTmdbId(g.id));
   }
   function paintRows(rest, onHold) {
     $('tn-also').hidden = !rest.length;
     $('tn-rows').innerHTML = rest.slice(0, ROWS).map(function (g) {
       var n = nextEpisode(g), src = poster(g, 'w92');
-      return '<div class="tn-row"><button type="button" class="tn-row-go" data-tool="episodes" data-id="' + g.id + '"><span class="tn-mini">' + (src ? '<img src="' + src + '" alt="" width="34" height="50" loading="lazy" onerror="this.remove()">' : '') + '</span><span><b>' + esc(g.t)
+      return '<div class="tn-row"><button type="button" class="tn-row-go" data-tool="episodes" data-id="' + g.id + '"><span class="tn-mini">' + (src ? '<img src="' + esc(src) + '" alt="" width="34" height="50" loading="lazy" onerror="this.remove()">' : '') + '</span><span><b>' + esc(g.t)
         + '</b><small>Next: S' + n.season + ' E' + n.ep + '</small></span></button><button type="button" class="tn-tick" data-fkey="tnt-' + g.id + '" data-tick="' + g.id + '" aria-label="I watched ' + esc(g.t) + ' S' + n.season + ' E' + n.ep + '">✓</button></div>';
     }).join('');
     var more = Math.max(0, rest.length - ROWS), all = $('all-toggle');
@@ -179,15 +194,26 @@ var Tonight = (function () {
     if (p) d.scrollTo({ left: p.offsetLeft - (d.clientWidth - p.offsetWidth) / 2, behavior: quick || calm() ? 'instant' : 'smooth' });
   }
   function watched(id) {
-    var before = shows[id] && spot(shows[id]);
     touched = true; acted[id] = 1;
-    markWatched(id);                       // saves, logs, sets up undo and re-renders
-    var g = shows[id], p = card(id);
-    if (!g || spot(g) === before) return;
-    if (ends(g, g.season, g.ep)) {
-      curtain[id] = spot(g);
-      paintDeck(); paintNow();
-    } else if (p) { p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+    markWatched(id, function (g) {
+      if (!sound(g)) return render();
+      if (ends(g, g.season, g.ep)) curtain[id] = spot(g);
+      if (id !== cur) return render();   // a row can move into the deck
+      shows[id] = g;
+      var p = card(id);
+      if (!closed(g) && !calm()) {
+        var stamp = p.querySelector('.tn-stamp');
+        stamp.replaceWith(stamp.cloneNode(true));   // restart without forcing layout
+        p.classList.add('go');
+      }
+      paintPoster(p); paintNow();
+      // Save and undo are synchronous. Give the feedback a frame before updating the rest.
+      if (isCaughtUp(g) || listsOpen) pending = render;
+      else if (!pending) pending = renderWatched;
+      if (!refresh) refresh = requestAnimationFrame(function () {
+        refresh = requestAnimationFrame(function () { refresh = 0; flush(); });
+      });
+    });
   }
   function reopen(id) { delete curtain[id]; paintDeck(); paintNow(); }
   function nextShow() {
@@ -204,14 +230,50 @@ var Tonight = (function () {
     center(id);
     return true;
   }
-  var waiting = 0;
-  function scrolled() {
-    if (waiting) return;
-    waiting = requestAnimationFrame(function () {
-      waiting = 0;
-      var d = $('tn-deck'), mid = d.scrollLeft + d.clientWidth / 2, best = null, far = 1e9;
-      d.querySelectorAll('.tn-p').forEach(function (p) { var q = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (q < far) { far = q; best = Number(p.dataset.id); } });
-      if (best != null && best !== cur) { cur = best; touched = true; paintNow(); }
+  // Equal pitches and symmetric end padding put the first and last snaps at the limits.
+  var moving = false, refresh = 0, pending = null;
+  api.deferRefresh = function (fn) {
+    if (moving) pending = fn;
+    return moving;
+  };
+  function flush() {
+    if (moving || !pending) return;
+    var fn = pending; pending = null;
+    fn();
+  }
+  function selectCenter() {
+    var d = $('tn-deck'), range = d.scrollWidth - d.clientWidth;
+    if (!range || deck.length < 2) return;
+    var i = Math.round((deck.length - 1) * d.scrollLeft / range);
+    var id = deck[Math.max(0, Math.min(deck.length - 1, i))];
+    if (id !== cur) { cur = id; touched = true; paintNow(); }
+  }
+  function settled() {
+    moving = false;
+    if (on() && !$('tonight').hidden) selectCenter();
+    flush();
+  }
+  // The words change as the next poster crosses the middle: one small paint in a box that keeps its size.
+  function watchDeck(d) {
+    var nativeEnd = 'onscrollend' in d, timer, held = false, frame = 0;
+    d.addEventListener('scroll', function () {
+      if (!frame) frame = requestAnimationFrame(function () { frame = 0; if (moving && on() && !$('tonight').hidden) selectCenter(); });
+    }, { passive: true });
+    function afterPause() {
+      clearTimeout(timer);
+      if (moving && !held) timer = setTimeout(settled, 100);
+    }
+    if (nativeEnd) {
+      function begin() { moving = true; }
+      function listen() { d.addEventListener('scroll', begin, { passive: true, once: true }); }
+      listen();
+      return d.addEventListener('scrollend', function () { listen(); settled(); });
+    }
+    d.addEventListener('scroll', function () { moving = true; afterPause(); }, { passive: true });
+    // Older Safari can pause while a finger stays down. Native panning cancels pointers.
+    function touch(e) { held = !!e.touches.length; afterPause(); }
+    ['touchstart', 'touchend', 'touchcancel'].forEach(function (name) {
+      d.addEventListener(name, touch, { passive: true });
     });
   }
   function tap(e) {
@@ -219,6 +281,11 @@ var Tonight = (function () {
     if (b.id === 'look-switch') return setLook(on() ? 'classic' : 'tonight');
     if (b.id === 'find-toggle') return find(!root.hasAttribute('data-find'));
     if (b.id === 'all-toggle') { listsOpen = !listsOpen; root.toggleAttribute('data-lists', listsOpen); return render(); }
+    if (moving && b.closest('#tn-now, #tn-deck')) {
+      var action = b.dataset.act;
+      selectCenter();
+      if (b.hidden || b.dataset.act !== action) return;   // never apply a different action under her thumb
+    }
     if (b.id === 'tn-big') return b.dataset.act === 'watch' ? watched(cur) : b.dataset.act === 'finish' ? markFinished(cur) : b.dataset.act === 'open' ? reopen(cur) : nextShow();
     if (b.dataset.tick) return watched(Number(b.dataset.tick));
     var id = Number(b.dataset.id) || cur;
@@ -235,8 +302,7 @@ var Tonight = (function () {
     if (bare) return ['tonight', 'find-toggle', 'all-toggle', 'find-any', 'look-switch'].forEach(function (id) { if ($(id)) $(id).style.display = 'none'; });
     paintSwitch();
     document.addEventListener('click', tap);
-    $('tn-deck').addEventListener('scroll', scrolled, { passive: true });
-    addEventListener('resize', function () { if (cur != null) center(cur, true); });
+    watchDeck($('tn-deck'));
     // Capture: the day button is redrawn by its own handler before a bubbling listener would see it.
     $('cal-strip').addEventListener('click', function (e) { if (e.target.closest('.cal-d')) $('coming-up').classList.add('picked'); }, true);
   };
