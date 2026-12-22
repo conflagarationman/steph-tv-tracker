@@ -430,8 +430,8 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 @media (max-width:380px){.cal-tab{padding:6px 7px;}.cal-strip{gap:3px;}.cal-thumb{width:21px;height:32px;}}
 @media (prefers-reduced-motion:reduce){.cal-d{transition:none;}.cal-d.is-sel{transform:none;}}
 </style>
-<link rel="stylesheet" href="tonight.css">
-<script src="tonight.js"></script>
+<link rel="stylesheet" href="tonight.css?v=2">
+<script src="tonight.js?v=2"></script>
 <script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');document.write('<style>#tonight,#find-toggle,#all-toggle,#find-any,#look-switch{display:none!important}<\/style>');}</script><!-- didn't load: the old look, whole -->
 </head>
 <body>
@@ -1880,7 +1880,7 @@ function goToShow(id){
 // what sits above the viewport. Hold the first card she can see where it is, so the page doesn't
 // slide under her thumb. Not used for taps: marking a show re-sorts it, and chasing it is wrong.
 function renderKeepingPosition(){
-  if(Tonight.on()&&Tonight.deferRefresh(renderKeepingPosition)) return;
+  if(Tonight.on()&&Tonight.deferRefresh&&Tonight.deferRefresh(renderKeepingPosition)) return;
   if(window.scrollY<=0||(!Tonight.lists()&&!document.getElementById('tonight').hidden)) return render();
   const vh=window.innerHeight;
   const anchor=[...document.querySelectorAll('.card[data-show]')].find(c=>{ const r=c.getBoundingClientRect(); return r.bottom>0&&r.top<vh; });

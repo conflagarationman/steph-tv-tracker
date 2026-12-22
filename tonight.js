@@ -56,7 +56,7 @@ var Tonight = (function () {
   var root = document.documentElement, $ = function (id) { return document.getElementById(id); };
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   // A stylesheet that didn't arrive (scripts wait for it, so this is known here) means the old look.
-  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '1'; }
+  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '2'; }
   var bare = !styled(), look = bare ? 'classic' : pickLook(location.search, stored(), EVERYONE);
   function on() { return look === 'tonight'; }
   function tick() {
@@ -94,7 +94,7 @@ var Tonight = (function () {
     return g.custom ? nextEpisode(Object.assign({}, g, { season: season, ep: ep })).season > season : endsSeason(EPISODE_COUNTS[g.id], season, ep, upcomingEpisode(g));
   }
   function paint(ready, paused, all, filtering) {
-    pending = null;
+    pending = null; stale = false;
     tick();
     $('tonight').hidden = filtering;
     if (filtering) { moving = false; return; }
@@ -172,7 +172,7 @@ var Tonight = (function () {
     big.hidden = act === 'next' && deck.length < 2;
     big.dataset.act = act;
     big.textContent = act === 'watch' ? '✓ I watched this, bitch!' : act === 'finish' ? '✓ Mark finished' : act === 'open' ? 'Start the next season' : 'Next show';
-    $('tn-recap').hidden = !(act === 'watch' && g.season != null && g.ep != null && getTmdbId(g.id));
+    if ($('tn-recap')) $('tn-recap').hidden = !(act === 'watch' && g.season != null && g.ep != null && getTmdbId(g.id));
   }
   function paintRows(rest, onHold) {
     $('tn-also').hidden = !rest.length;
@@ -232,10 +232,21 @@ var Tonight = (function () {
   }
   // Equal pitches and symmetric end padding put the first and last snaps at the limits.
   var moving = false, refresh = 0, pending = null;
+  var stale = false;   // another device's changes are in, but not on screen yet
   api.deferRefresh = function (fn) {
-    if (moving) pending = fn;
+    if (moving) { pending = fn; stale = true; }
     return moving;
   };
+  // A tap means what she can see. If a sync is waiting, show it first; then the tap only counts if
+  // the show she tapped is still at the same episode.
+  function current(e) {
+    if (!stale) return;
+    var b = e.target.closest('button'), id = b && Number(b.dataset.tick || b.dataset.id) || cur, was = cur, act = $('tn-big').dataset.act;
+    var at = shows[id] && spot(shows[id]);
+    moving = false; flush();
+    if (b && b.isConnected && b.closest('#tonight') && cur === was && shows[id] && spot(shows[id]) === at && $('tn-big').dataset.act === act) return;
+    e.stopPropagation(); e.preventDefault();
+  }
   function flush() {
     if (moving || !pending) return;
     var fn = pending; pending = null;
@@ -281,11 +292,6 @@ var Tonight = (function () {
     if (b.id === 'look-switch') return setLook(on() ? 'classic' : 'tonight');
     if (b.id === 'find-toggle') return find(!root.hasAttribute('data-find'));
     if (b.id === 'all-toggle') { listsOpen = !listsOpen; root.toggleAttribute('data-lists', listsOpen); return render(); }
-    if (moving && b.closest('#tn-now, #tn-deck')) {
-      var action = b.dataset.act;
-      selectCenter();
-      if (b.hidden || b.dataset.act !== action) return;   // never apply a different action under her thumb
-    }
     if (b.id === 'tn-big') return b.dataset.act === 'watch' ? watched(cur) : b.dataset.act === 'finish' ? markFinished(cur) : b.dataset.act === 'open' ? reopen(cur) : nextShow();
     if (b.dataset.tick) return watched(Number(b.dataset.tick));
     var id = Number(b.dataset.id) || cur;
@@ -301,6 +307,7 @@ var Tonight = (function () {
   api.start = function () {
     if (bare) return ['tonight', 'find-toggle', 'all-toggle', 'find-any', 'look-switch'].forEach(function (id) { if ($(id)) $(id).style.display = 'none'; });
     paintSwitch();
+    document.addEventListener('click', current, true);
     document.addEventListener('click', tap);
     watchDeck($('tn-deck'));
     // Capture: the day button is redrawn by its own handler before a bubbling listener would see it.
