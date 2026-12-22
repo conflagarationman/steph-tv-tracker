@@ -77,7 +77,7 @@ async function open(width, { theme = "dark", scale = 1, writable = false, missin
     }
     return route.abort();
   });
-  await page.goto(BASE + "/index.html");
+  await page.goto(BASE + "/index.html?look=classic");
   await page.waitForSelector("#now .card");
   await page.evaluate(() => document.fonts.ready);
   return { page, ctx, errors, writes };
