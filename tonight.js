@@ -30,7 +30,8 @@ var Tonight = (function () {
   // her thumb). Shows already there keep their place, `keep` says which may stay, new ones join the end.
   function settle(before, ready, keep, size) {
     var out = before.filter(function (id) { return ready.indexOf(id) >= 0 || keep(id); });
-    ready.forEach(function (id) { if (out.length < size && out.indexOf(id) < 0) out.push(id); });
+    var room = size - out.filter(function (id) { return ready.indexOf(id) >= 0; }).length;   // a show that is only kept takes no ready show's place
+    ready.forEach(function (id) { if (room > 0 && out.indexOf(id) < 0) { out.push(id); room--; } });
     return out;
   }
   // Is (season, ep) the end of that season? Only with a known count and nothing later in it still to air.
@@ -85,11 +86,18 @@ var Tonight = (function () {
   var closed = function (g) { return !!g && curtain[g.id] === spot(g); };   // undo or an edit moves her spot, which opens it again
   var poster = function (g, size) { return POSTERS[g.id] ? 'https://image.tmdb.org/t/p/' + size + POSTERS[g.id] : ''; };
 
+  // Records arrive by sync and are written into HTML below, so only plain numbers get this far.
+  function sound(g) { return [g.id, g.season, g.ep].every(function (n) { return n == null || Number.isFinite(n); }) && g.id != null; }
+  // A custom show's episode count may be stale: only the page's own rollover rule can say its season is over.
+  function ends(g, season, ep) {
+    return g.custom ? nextEpisode(Object.assign({}, g, { season: season, ep: ep })).season > season : endsSeason(EPISODE_COUNTS[g.id], season, ep, upcomingEpisode(g));
+  }
   function paint(ready, paused, all, filtering) {
     tick();
     $('tonight').hidden = filtering;
     if (filtering) return;
     shows = {};
+    all = all.filter(sound); ready = ready.filter(sound);
     all.forEach(function (g) { shows[g.id] = g; });
     var ids = ready.map(function (g) { return g.id; });
     deck = settle(touched ? deck : [], ids, function (id) { return touched && acted[id] && shows[id] && shows[id].s === 'watching' && !shows[id].dormant; }, DECK);
@@ -134,7 +142,7 @@ var Tonight = (function () {
     else if (fin) { html = '<b>Season ' + g.season + ' finished</b>'; act = deck.length < 2 ? 'open' : 'next'; }
     else {
       var on1 = watchServices(g)[0];
-      html = 'Next: <b class="tn-roll">S' + n.season + ' E' + n.ep + '</b>' + (on1 ? ' on ' + esc(on1) : '') + (endsSeason(counts, n.season, n.ep, up) ? ', the finale' : '');
+      html = 'Next: <b class="tn-roll">S' + n.season + ' E' + n.ep + '</b>' + (on1 ? ' on ' + esc(on1) : '') + (ends(g, n.season, n.ep) ? ', the finale' : '');
     }
     var key = cur + html;
     if (key !== epDrawn) {
@@ -176,7 +184,7 @@ var Tonight = (function () {
     markWatched(id);                       // saves, logs, sets up undo and re-renders
     var g = shows[id], p = card(id);
     if (!g || spot(g) === before) return;
-    if (endsSeason(EPISODE_COUNTS[id], g.season, g.ep, upcomingEpisode(g))) {
+    if (ends(g, g.season, g.ep)) {
       curtain[id] = spot(g);
       paintDeck(); paintNow();
     } else if (p) { p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
@@ -185,6 +193,7 @@ var Tonight = (function () {
   function nextShow() {
     var i = deck.indexOf(cur), n = deck.length;
     for (var k = 1; k <= n; k++) { var id = deck[(i + k) % n]; if (!closed(shows[id]) && !isCaughtUp(shows[id])) return center(id); }
+    if (closed(shows[cur]) && !isCaughtUp(shows[cur])) return reopen(cur);   // nothing else is waiting: carry on with this one
     center(deck[(i + 1) % n]);
   }
   // A link to a show elsewhere on the page (the calendar): true if the deck could bring it forward.
@@ -222,7 +231,7 @@ var Tonight = (function () {
     else if (b.dataset.tool === 'episodes') openEpisodes(id);
     else if (b.dataset.tool === 'edit') openEdit(id);
   }
-  document.addEventListener('DOMContentLoaded', function () {
+  api.start = function () {
     if (bare) return ['tonight', 'find-toggle', 'all-toggle', 'find-any', 'look-switch'].forEach(function (id) { if ($(id)) $(id).style.display = 'none'; });
     paintSwitch();
     document.addEventListener('click', tap);
@@ -230,7 +239,7 @@ var Tonight = (function () {
     addEventListener('resize', function () { if (cur != null) center(cur, true); });
     // Capture: the day button is redrawn by its own handler before a bubbling listener would see it.
     $('cal-strip').addEventListener('click', function (e) { if (e.target.closest('.cal-d')) $('coming-up').classList.add('picked'); }, true);
-  });
+  };
   // Back after a while: a fresh evening, so let the deck re-sort.
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
