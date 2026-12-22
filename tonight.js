@@ -41,12 +41,12 @@ var Tonight = (function () {
   }
   // The badge on a poster: her show has something that aired in the last week and is ahead of her.
   function badge(last, g, today) {
-    if (!last || !last.airDate || last.season == null || g.season == null || g.ep == null) return '';
+    if (!last || !/^\d{4}-\d\d-\d\d$/.test(last.airDate) || last.season == null || g.season == null || g.ep == null) return '';
     if (!(last.season > g.season || (last.season === g.season && last.ep > g.ep))) return '';
     var day = function (s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
     var ago = day(today) - day(last.airDate);
     if (ago < 0 || ago > 7) return '';
-    if (last.season > g.season && last.ep === 1) return 'New season';
+    if (last.season > g.season) return 'New season';
     return ago === 0 ? 'New today' : ago === 1 ? 'New yesterday' : 'New this week';
   }
   var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, isNight: isNight, settle: settle, endsSeason: endsSeason, badge: badge };

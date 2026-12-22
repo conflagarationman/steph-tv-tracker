@@ -142,6 +142,12 @@ await test("nothing ready: says so, with no dead button", async () => {
   eq(errors, []); await ctx.close();
 });
 
+await test("both Tonight files not loading: the old page, no dead buttons", async () => {
+  const { page, errors, ctx } = await open(390, { routes: p => p.route(/tonight\.(js|css)/, r => r.abort()) });
+  eq([await page.locator("#tonight").isVisible(), await page.locator("#find-toggle").isVisible(), await page.locator("#all-toggle").isVisible(), await page.locator("#now .card").count()], [false, false, false, 12]);
+  eq(errors, []); await ctx.close();
+});
+
 await test("tonight.js not loading leaves the whole old page, working", async () => {
   const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.js", r => r.abort()) });
   eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#look-switch").isVisible()], [false, 12, false]);
