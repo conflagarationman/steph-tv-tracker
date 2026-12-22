@@ -432,7 +432,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 </style>
 <link rel="stylesheet" href="tonight.css">
 <script src="tonight.js"></script>
-<script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
+<script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');document.write('<style>#tonight,#find-toggle,#all-toggle,#find-any,#look-switch{display:none!important}<\/style>');}</script><!-- didn't load: the old look, whole -->
 </head>
 <body>
 <div class="appbar">

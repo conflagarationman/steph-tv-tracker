@@ -33,6 +33,8 @@ test('the badge needs something ahead of her that aired in the last week', () =>
   assert.equal(on(2, 4, '2026-12-21'), 'New yesterday');
   assert.equal(on(2, 5, '2026-12-16'), 'New this week');
   assert.equal(on(3, 1, '2026-12-20'), 'New season');
+  assert.equal(on(3, 2, '2026-12-20'), 'New season');   // a two-episode premiere
+  for (const bad of [20261220, {}, 'soon', null]) assert.equal(on(3, 1, bad), '');
   assert.equal(on(2, 3, '2026-12-22'), '');
   assert.equal(on(2, 9, '2026-12-01'), '');
   assert.equal(on(2, 9, '2026-12-30'), '');
