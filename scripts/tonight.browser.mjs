@@ -156,13 +156,13 @@ await test("both Tonight files not loading: the old page, no dead buttons", asyn
 });
 
 await test("tonight.js not loading leaves the whole old page, working", async () => {
-  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.js", r => r.abort()) });
+  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.js*", r => r.abort()) });
   eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#look-switch").isVisible()], [false, 12, false]);
   eq(errors, []); await ctx.close();
 });
 
 await test("tonight.css not loading means the old page, with its lists built", async () => {
-  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.css", r => r.abort()) });
+  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.css*", r => r.abort()) });
   eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#look-switch").isVisible()], [false, 12, false]);
   eq(errors, []); await ctx.close();
 });
@@ -182,7 +182,33 @@ await test("long titles and thirty dots keep the button and following rows still
   await bring(page, 2);
   eq(await page.locator("#tn-dots i").count(), 30);
   eq(await positions(), before);
+  await page.setViewportSize({ width: 320, height: 700 });
+  const tops = []; for (const id of [1, 2, 3]) { await bring(page, id); tops.push((await positions())[0]); }
+  eq(new Set(tops).size, 1, `button moves at 320px: ${tops}`);
   eq(errors, []); await ctx.close();
+});
+
+await test("a tap mid-swipe logs the show on screen; a sync that lands mid-swipe never makes a tap skip an episode", async () => {
+  const { page, errors, ctx } = await open(390, { reducedMotion: "no-preference" });
+  const box = await page.locator("#tn-deck").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const t = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const drag = async to => { await t("touchStart", 300); for (let x = 285; x >= to; x -= 15) { await t("touchMove", x); await page.waitForTimeout(16); } };
+  const press = sel => page.evaluate(s => document.querySelector(s).click(), sel);
+  await drag(250);                                                  // Middle still on screen, deck moving
+  await page.evaluate(() => adoptProgress({ version: 1, history: [], customShows: {}, overrides: { 1: { season: 2, ep: 4, updatedAt: "2026-12-22T12:00:00Z" } } }));
+  eq(await at(page, "#tn-ep"), "Next: S2 E4", "sync redrew mid-swipe");
+  await press("#tn-big");
+  eq(await page.evaluate(() => [overrides[1].ep, progress.history.length]), [4, 0], "logged an episode she never saw");
+  eq(await at(page, "#tn-ep"), "Next: S2 E5", "the sync still isn't shown");
+  await press("#tn-big");
+  eq(await page.evaluate(() => [overrides[1].ep, progress.history.length]), [5, 1]);
+  await t("touchEnd"); await page.waitForTimeout(900);
+  await bring(page, 1); await page.waitForTimeout(700);
+  await drag(90);                                                   // past the middle: the words say Finale
+  const [title, id] = await page.evaluate(() => { const n = document.querySelector("#tn-title").textContent; return [n, SH.find(g => g.t === n).id]; });
+  eq(title, "Finale");
+  await press("#tn-big"); eq(await page.evaluate(i => overrides[i].ep, id), 8, "logged another show");
+  await t("touchEnd"); eq(errors, []); await ctx.close();
 });
 
 await test("with motion on, a real swipe picks the next show and the button logs that one", async () => {
