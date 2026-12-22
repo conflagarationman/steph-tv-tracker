@@ -497,6 +497,7 @@
       "on": [
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
+        "Fawesome",
         "Xumo Play"
       ],
       "link": "https://www.themoviedb.org/tv/7482-leverage/watch?locale=US"
@@ -1783,7 +1784,8 @@
     },
     "watch": {
       "on": [
-        "Disney Plus"
+        "Disney Plus",
+        "Hulu"
       ],
       "link": "https://www.themoviedb.org/tv/114461-ahsoka/watch?locale=US"
     }
@@ -5126,7 +5128,8 @@
     "watch": {
       "on": [
         "Netflix",
-        "Netflix Standard with Ads"
+        "Netflix Standard with Ads",
+        "Fawesome"
       ],
       "link": "https://www.themoviedb.org/tv/118815-the-lost-pirate-kingdom/watch?locale=US"
     }
