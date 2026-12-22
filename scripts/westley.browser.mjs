@@ -45,7 +45,7 @@ async function open(width, reducedMotion = "no-preference") {
     }
     return route.abort();
   });
-  await page.goto(BASE + "/index.html");
+  await page.goto(BASE + "/index.html?look=classic");
   await page.waitForSelector("#now .card");
   return { page, ctx, errors, episodeAsks, writes };
 }

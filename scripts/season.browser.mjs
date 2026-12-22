@@ -38,7 +38,7 @@ async function open(width, season, theme) {
     if (/workers\.dev/.test(url)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ version: 1, updatedAt: null, overrides: {}, customShows: {} }) });
     return route.abort();
   });
-  await page.goto(BASE + "/index.html?season=" + season);
+  await page.goto(BASE + "/index.html?look=classic&season=" + season);
   await page.waitForSelector("#now .card");
   await page.evaluate(() => document.fonts.ready);
   return { page, ctx, errors };

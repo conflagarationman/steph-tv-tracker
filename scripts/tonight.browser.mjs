@@ -1,0 +1,146 @@
+// Browser check for the Tonight look (tonight.js): headless Chromium at phone and desktop width, a made-up
+// set of shows, the Worker stubbed and every other off-site request aborted. Nothing is written.
+//   PLAYWRIGHT_MODULE=... node scripts/tonight.browser.mjs
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
+const server = http.createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
+  try { const body = await readFile(join(ROOT, path || "index.html")); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+let pass = 0, fail = 0;
+const test = async (name, fn) => { try { await fn(); pass++; console.log("PASS  " + name); } catch (e) { fail++; console.log(`FAIL  ${name}\n        ${String(e.message).split("\n")[0]}`); } };
+const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || "not equal"}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`); };
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+
+const show = (id, t, season, ep, lastWatched) => ({ id, t, s: "watching", season, ep, lastWatched, epsWatched: 5 });
+const SHOWS = [show(1, "Middle", 2, 3, "2026-12-20"), show(2, "Finale", 1, 7, "2026-12-19"), show(3, "Weekly", 4, 2, "2026-12-18"),
+  show(4, "Last Ever", 3, 5, "2026-12-17"), ...Array.from({ length: 8 }, (_, i) => show(10 + i, `Extra ${i}`, 1, 1, `2026-12-0${8 - i}`))];
+const COUNTS = { 1: { 2: 10 }, 2: { 1: 8, 2: 6 }, 3: { 4: 3 }, 4: { 3: 6 } };
+const aired = (season, ep, airDate) => ({ season, ep, airDate });
+const META = { 1: { status: "Returning Series", lastAired: aired(2, 6, "2026-12-21") }, 2: { status: "Returning Series", lastAired: aired(2, 1, "2026-11-01") },
+  3: { status: "Returning Series", lastAired: aired(4, 3, "2026-12-15"), nextAir: aired(4, 4, "2026-12-29") }, 4: { status: "Ended", lastAired: aired(3, 6, "2020-01-01") } };
+for (let i = 0; i < 8; i++) { COUNTS[10 + i] = { 1: 5 }; META[10 + i] = { status: "Ended", lastAired: aired(1, 5, "2020-01-01") }; }
+
+async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion, timezoneId: "America/New_York" });
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const json = o => r => r.fulfill({ json: o });
+  await page.route("**/*", route => {
+    const url = route.request().url();
+    if (url.startsWith(BASE)) return route.continue();
+    if (/workers\.dev/.test(url)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ version: 1, updatedAt: null, overrides: {}, customShows: {}, history: [] }) });
+    return route.abort();
+  });
+  await page.route("**/shows.json*", json(shows)); await page.route("**/episode-counts.json*", json(COUNTS));
+  await page.route("**/show-meta.json*", json(META)); await page.route("**/upcoming.json*", json({})); await page.route("**/tmdb-map.json*", json({}));
+  await page.clock.setFixedTime(new Date(`2026-12-22T${String(hour).padStart(2, "0")}:00:00-05:00`));
+  await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, { "tvtracker-theme": "dark", ...ls });
+  await page.goto(`${BASE}/index.html${query}`);
+  await page.waitForSelector("html[data-ready]");
+  await page.waitForTimeout(300);
+  return { page, errors, ctx };
+}
+const at = (p, sel) => p.locator(sel).innerText();
+const bring = async (p, id) => { await p.evaluate(i => Tonight.go(i), id); await p.waitForTimeout(150); };
+
+for (const width of [390, 1280]) await test(`${width}px: deck, big button and rows; centred; no sideways scroll; long lists folded and not built`, async () => {
+  const { page, errors, ctx } = await open(width);
+  eq(await page.locator(".tn-p").count(), 8, "posters");
+  eq(await at(page, "#tn-title"), "Middle"); eq(await at(page, "#tn-ep"), "Next: S2 E4");
+  eq(await page.locator("#tn-dots i.on").count(), 3, "dots");
+  eq(await at(page, '.tn-p[data-id="1"] .tn-new'), "New yesterday");
+  eq(await page.locator(".tn-row").count(), 3, "rows");
+  eq(await page.locator("#now .card").count(), 0, "cards built while folded");
+  const off = await page.evaluate(() => { const r = document.querySelector('.tn-p[data-id="1"]').getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - document.documentElement.clientWidth / 2); });
+  if (off > 3) throw new Error(`first poster is ${off}px off centre`);
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error("scrolls sideways");
+  if (width < 500 && (await page.locator("#tn-big").boundingBox()).y + 62 > 844) throw new Error("the big button is below the fold");
+  await page.click("#all-toggle");
+  eq(await page.locator("#now .card").count(), 12, "the full list");
+  eq(errors, []); await ctx.close();
+});
+
+await test("watched: logs the episode, keeps the deck still, and Undo puts it back", async () => {
+  const { page, errors, ctx } = await open(390);
+  await bring(page, 3 - 1);
+  const order = () => page.locator(".tn-p").evaluateAll(e => e.map(x => x.dataset.id).join());
+  await bring(page, 1); const before = await order();
+  await page.click("#tn-big");
+  eq(await at(page, "#tn-ep"), "Next: S2 E5"); eq(await order(), before, "deck moved");
+  eq(await page.evaluate(() => [overrides[1].season, overrides[1].ep, progress.history[0].action]), [2, 4, "watched"]);
+  await page.click(".undo-btn");
+  eq(await at(page, "#tn-ep"), "Next: S2 E4"); eq(await page.evaluate(() => progress.history.length), 0);
+  eq(errors, []); await ctx.close();
+});
+
+await test("finale: the curtain closes, Undo opens it, and Next show moves on", async () => {
+  const { page, errors, ctx } = await open(390);
+  await bring(page, 2);
+  eq(await at(page, "#tn-ep"), "Next: S1 E8, the finale");
+  await page.click("#tn-big");
+  eq(await page.locator('.tn-p.fin').getAttribute("data-id"), "2"); eq(await at(page, "#tn-ep"), "Season 1 finished"); eq(await at(page, "#tn-big"), "Next show");
+  await page.click(".undo-btn");
+  eq(await page.locator(".tn-p.fin").count(), 0, "curtain after undo");
+  await page.click("#tn-big"); await page.click("#tn-big"); await page.waitForTimeout(150);
+  eq(await at(page, "#tn-title"), "Weekly");
+  await bring(page, 2); await page.locator('.tn-p[data-id="2"]').click();
+  eq(await at(page, "#tn-ep"), "Next: S2 E1", "a tap opens the curtain on the next season");
+  eq(errors, []); await ctx.close();
+});
+
+await test("caught up mid-season says when the next one airs, with no curtain; a show that is over offers Mark finished", async () => {
+  const { page, errors, ctx } = await open(390);
+  await bring(page, 3); await page.click("#tn-big");
+  eq(await at(page, "#tn-ep"), "Caught up S4 E4 airs Dec 29"); eq(await page.locator(".tn-p.fin").count(), 0, "curtain");
+  await bring(page, 4); await page.click("#tn-big");
+  eq(await at(page, "#tn-big"), "✓ Mark finished");
+  await page.click("#tn-big");
+  eq(await page.evaluate(() => overrides[4].s), "done"); eq(await page.locator('.tn-p[data-id="4"]').count(), 0, "finished show left the deck");
+  eq(errors, []); await ctx.close();
+});
+
+await test("night: dims after 9 PM on the dark theme only", async () => {
+  const bg = p => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const day = await open(390), night = await open(390, { hour: 22 }), light = await open(390, { hour: 22, ls: { "tvtracker-theme": "light" } });
+  eq([await bg(day.page), await bg(night.page), await bg(light.page)], ["#12141c", "#07080d", "#eef0f5"]);
+  for (const x of [day, night, light]) { eq(x.errors, []); await x.ctx.close(); }
+});
+
+await test("rolling back: the foot button brings the whole old page back and it sticks; ?look=classic works too", async () => {
+  const { page, errors, ctx } = await open(390);
+  await page.click("#look-switch");
+  eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#love-banner").isVisible(), await page.locator(".toolbar").isVisible()], [false, 12, true, true]);
+  await page.reload(); await page.waitForSelector("#now .card");
+  eq(await page.locator("#tonight").isVisible(), false);
+  const link = await open(390, { query: "?look=classic", hour: 22 });
+  eq([await link.page.locator("#tonight").isVisible(), await link.page.evaluate(() => document.documentElement.hasAttribute("data-night"))], [false, false]);
+  eq([...errors, ...link.errors], []); await ctx.close(); await link.ctx.close();
+});
+
+await test("find: opens the search, results replace the deck, closing brings it back", async () => {
+  const { page, errors, ctx } = await open(390);
+  await page.click("#find-toggle"); await page.fill("#search", "weekly"); await page.waitForTimeout(250);
+  eq([await page.locator("#tonight").isVisible(), await page.locator("#results-list .card").count()], [false, 1]);
+  await page.click("#find-toggle"); await page.waitForTimeout(150);
+  eq([await page.locator("#tonight").isVisible(), await at(page, "#tn-title")], [true, "Middle"]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("nothing ready: says so, with no dead button", async () => {
+  const { page, errors, ctx } = await open(390, { shows: [] });
+  eq([await at(page, "#tn-title"), await page.locator("#tn-big").isVisible()], ["You're all caught up", false]);
+  eq(errors, []); await ctx.close();
+});
+
+await browser.close(); server.close();
+console.log(`\n${pass}/${pass + fail} passing`);
+process.exit(fail ? 1 : 0);
