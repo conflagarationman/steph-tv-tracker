@@ -187,7 +187,7 @@ const CARDS = [
     <div class="kick">Biggest binge</div>
     <div class="big rise">${s.binge.eps}</div>
     <h2>episodes of ${esc(s.binge.t)}</h2>
-    <p>All on ${fmtDay(s.binge.date)}.${/bluey/i.test(s.binge.t)?' (Jayce and Ellie may have had a say in this one.)':' Who needs sleep?'}</p>` }) : null,
+    <p>All on ${fmtDay(s.binge.date)}. Who needs sleep?</p>` }) : null,
   s => s.streak && s.streak.days >= 3 ? ({ c:['#14514a','#0c2622'], html:`
     <div class="kick">Longest streak</div>
     <div class="big rise">${s.streak.days}</div>
