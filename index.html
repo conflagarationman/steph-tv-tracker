@@ -669,7 +669,7 @@ function hydrateCustomTmdbData(){
       enrichCustomShow(g.id,g.t);
       continue;
     }
-    if(t.poster) POSTERS[g.id]=t.poster;
+    if(/^\/[\w.-]+$/.test(t.poster||'')) POSTERS[g.id]=t.poster;   // synced data that ends up in an <img> tag: TMDB paths only
     if(t.epCounts) EPISODE_COUNTS[g.id]=t.epCounts;
     // Keep the frozen date out of the calendar's nextAir fallback too.
     if(t.meta) SHOW_META[g.id]={...t.meta,nextAir:null};
