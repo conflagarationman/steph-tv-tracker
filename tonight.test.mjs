@@ -5,6 +5,7 @@ import Tonight from './tonight.js';
 test('look: the link wins, then the saved choice, then the default', () => {
   assert.equal(Tonight.pickLook('?look=classic', 'tonight'), 'classic');
   assert.equal(Tonight.pickLook('', 'classic'), 'classic');
+  assert.equal(Tonight.pickLook('', 'tonight', 'classic'), 'classic');   // the everyone switch beats a saved choice
   assert.equal(Tonight.pickLook('?look=nope', 'junk'), Tonight.DEFAULT_LOOK);
 });
 test('night is 9 PM to 5 AM', () => {

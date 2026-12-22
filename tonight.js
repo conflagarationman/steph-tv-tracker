@@ -3,7 +3,7 @@
 //
 // THE OLD PAGE IS KEPT, ON PURPOSE, so this can be rolled back:
 //   - one device: "Use the old look" at the foot of the page (localStorage tv_look = classic|tonight)
-//   - everyone:   change DEFAULT_LOOK below to 'classic'
+//   - everyone:   set EVERYONE below to 'classic' (it beats what each device saved; '' = let them choose)
 //   - one visit:  index.html?look=classic
 // It only draws. Every tap goes through the same functions as the old cards (markWatched, markFinished,
 // undo, openRecap...), so progress, sync, the Worker and the hub are untouched.
@@ -15,11 +15,13 @@
 var Tonight = (function () {
   'use strict';
   var DEFAULT_LOOK = 'tonight';
+  var EVERYONE = '';
   var KEY = 'tv_look', DECK = 8, ROWS = 3, AWAY_MS = 30 * 60 * 1000;
 
-  function pickLook(query, stored) {
+  function pickLook(query, stored, everyone) {
     var m = /[?&]look=(classic|tonight)\b/.exec(query || '');
     if (m) return m[1];
+    if (everyone) return everyone;
     return stored === 'classic' || stored === 'tonight' ? stored : DEFAULT_LOOK;
   }
   // 9 PM to 5 AM: most of her logging is 10 PM to 2 AM.
@@ -52,7 +54,7 @@ var Tonight = (function () {
   // ─── Which look, and night ────────────────────────────
   var root = document.documentElement, $ = function (id) { return document.getElementById(id); };
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var look = pickLook(location.search, stored());
+  var look = pickLook(location.search, stored(), EVERYONE);
   function on() { return look === 'tonight'; }
   function tick() {
     root.toggleAttribute('data-night', on() && isNight(new Date().getHours()));
@@ -76,7 +78,7 @@ var Tonight = (function () {
   }
 
   // ─── Paint ────────────────────────────────────────────
-  var deck = [], cur = null, touched = false, acted = {}, curtain = {}, shows = {}, drawn = '', epDrawn = '', listsOpen = false, hiddenAt = 0;
+  var deck = [], cur = null, touched = false, acted = {}, curtain = {}, shows = {}, drawn = null, epDrawn = '', listsOpen = false, hiddenAt = 0;
   var spot = function (g) { return g.season + ':' + g.ep; };
   var closed = function (g) { return !!g && curtain[g.id] === spot(g); };   // undo or an edit moves her spot, which opens it again
   var poster = function (g, size) { return POSTERS[g.id] ? 'https://image.tmdb.org/t/p/' + size + POSTERS[g.id] : ''; };
@@ -88,14 +90,14 @@ var Tonight = (function () {
     shows = {};
     all.forEach(function (g) { shows[g.id] = g; });
     var ids = ready.map(function (g) { return g.id; });
-    deck = settle(touched ? deck : [], ids, function (id) { return touched && acted[id] && shows[id] && shows[id].s === 'watching'; }, DECK);
+    deck = settle(touched ? deck : [], ids, function (id) { return touched && acted[id] && shows[id] && shows[id].s === 'watching' && !shows[id].dormant; }, DECK);
     if (deck.indexOf(cur) < 0 || !touched) cur = deck.length ? deck[0] : null;
     paintDeck();
     paintNow();
     paintRows(ready.filter(function (g) { return deck.indexOf(g.id) < 0; }), paused.length);
   }
   function paintDeck() {
-    var el = $('tn-deck'), key = deck.join();
+    var el = $('tn-deck'), key = deck.map(function (id) { return id + (POSTERS[id] || ''); }).join();
     if (key !== drawn) {
       drawn = key;
       el.innerHTML = deck.map(function (id, i) {
@@ -108,7 +110,8 @@ var Tonight = (function () {
     }
     el.querySelectorAll('.tn-p').forEach(function (p) {
       var g = shows[p.dataset.id], fin = closed(g), counts = EPISODE_COUNTS[g.id];
-      var b = badge((SHOW_META[g.id] || {}).lastAired, g, todayStr());
+      var last = (SHOW_META[g.id] || {}).lastAired, b = badge(last, g, todayStr());
+      if (b && loadDismissed().includes(releaseKey({ id: g.id, season: last.season, ep: last.ep }))) b = '';   // dismissed in the old look
       p.classList.toggle('fin', fin);
       p.querySelector('.tn-new').textContent = b;
       if (fin) p.querySelector('.tn-end span').textContent = 'Season ' + g.season + (counts && counts[g.season] ? ', ' + counts[g.season] + ' episodes' : '');
@@ -228,7 +231,7 @@ var Tonight = (function () {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
     tick();
-    if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) { touched = false; acted = {}; curtain = {}; drawn = ''; if (on() && SH.length) render(); }
+    if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) { touched = false; acted = {}; curtain = {}; drawn = null; if (on() && SH.length) render(); }
   });
 
   api.on = on; api.paint = paint; api.go = go; api.setLook = setLook;
