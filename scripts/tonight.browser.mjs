@@ -29,7 +29,7 @@ const META = { 1: { status: "Returning Series", lastAired: aired(2, 6, "2026-12-
   3: { status: "Returning Series", lastAired: aired(4, 3, "2026-12-15"), nextAir: aired(4, 4, "2026-12-29") }, 4: { status: "Ended", lastAired: aired(3, 6, "2020-01-01") } };
 for (let i = 0; i < 8; i++) { COUNTS[10 + i] = { 1: 5 }; META[10 + i] = { status: "Ended", lastAired: aired(1, 5, "2020-01-01") }; }
 
-async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {}, routes = null, ready = "html[data-ready]" } = {}) {
+async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {}, routes = null, stored = null, ready = "html[data-ready]" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion, timezoneId: "America/New_York" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -37,7 +37,7 @@ async function open(width, { hour = 14, query = "", reducedMotion = "reduce", sh
   await page.route("**/*", route => {
     const url = route.request().url();
     if (url.startsWith(BASE)) return route.continue();
-    if (/workers\.dev/.test(url)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ version: 1, updatedAt: null, overrides: {}, customShows: {}, history: [] }) });
+    if (/workers\.dev/.test(url)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ version: 1, updatedAt: null, overrides: {}, customShows: {}, history: [], ...stored }) });
     return route.abort();
   });
   await page.route("**/shows.json*", json(shows)); await page.route("**/episode-counts.json*", json(COUNTS));
@@ -45,7 +45,7 @@ async function open(width, { hour = 14, query = "", reducedMotion = "reduce", sh
   if (routes) await routes(page);
   await page.clock.setFixedTime(new Date(`2026-12-22T${String(hour).padStart(2, "0")}:00:00-05:00`));
   await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, { "tvtracker-theme": "dark", ...ls });
-  await page.goto(`${BASE}/index.html${query}`);
+  await page.goto(`${BASE}/index.html${query}`, { waitUntil: "commit" });
   await page.waitForSelector(ready);
   await page.waitForTimeout(300);
   return { page, errors, ctx };
@@ -178,6 +178,42 @@ await test("a synced poster path that isn't a TMDB path never reaches the page",
   const { page, errors, ctx } = await open(390, { ls: { "tvtracker-progress": JSON.stringify({ version: 1, overrides: {}, history: [], dismissed: [], historyRemoved: [], customShows: { 900: { id: 900, t: "Custom", s: "watching", season: 1, ep: 1, lastWatched: "2026-12-21", tmdb: { id: 5, poster: bad } } } }) } });
   eq(await page.evaluate(() => [Object.values(POSTERS).some(p => /[<>"]/.test(p)), window.__bad]), [false, null]);
   eq(errors, []); await ctx.close();
+});
+
+await test("sync: another device's edits land in the deck, and the selected show stays selected", async () => {
+  const { page, errors, ctx } = await open(390);
+  await bring(page, 2);
+  await page.evaluate(() => adoptProgress({ version: 1, history: [], customShows: {}, overrides: { 1: { season: 2, ep: 5 }, 3: { s: "done" } } }));
+  eq([await at(page, "#tn-title"), await page.locator('.tn-p[data-id="3"]').count()], ["Finale", 0]);
+  await bring(page, 1); eq(await at(page, "#tn-ep"), "Next: S2 E6");
+  eq(errors, []); await ctx.close();
+  const first = await open(390, { stored: { overrides: { 1: { season: 2, ep: 5 } } } });   // the pull on load
+  await bring(first.page, 1); eq(await at(first.page, "#tn-ep"), "Next: S2 E6");
+  eq(first.errors, []); await first.ctx.close();
+});
+
+await test("a synced record with markup where a number belongs is not drawn", async () => {
+  const { page, errors, ctx } = await open(390);
+  await page.evaluate(() => { const x = '1"><img src=x onerror="window.__bad=1">'; const real = liveShows();
+    Tonight.paint([{ ...real[0], ep: x }, { ...real[1], id: x }, real[2]], [], [{ ...real[0], ep: x }, { ...real[1], id: x }, real[2]], false); });
+  await page.waitForTimeout(200);
+  eq([await page.locator(".tn-p").count(), await page.evaluate(() => window.__bad || 0)], [1, 0]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("a custom show past its last known count is no finale", async () => {
+  const custom = { 900: { id: 900, t: "Custom", custom: true, s: "watching", season: 1, ep: 4, lastWatched: "2026-12-21", tmdb: { tmdbId: 5, epCounts: { 1: 5 } } } };
+  const { page, errors, ctx } = await open(390, { ls: { "tvtracker-progress": JSON.stringify({ version: 1, overrides: {}, history: [], dismissed: [], historyRemoved: [], customShows: custom }) } });
+  eq(await page.evaluate(() => liveShows().find(g => g.id === 900).custom), true);
+  await bring(page, 900); eq(await at(page, "#tn-ep"), "Next: S1 E5");
+  await page.click("#tn-big"); eq(await page.locator(".tn-p.fin").count(), 0);
+  eq(errors, []); await ctx.close();
+});
+
+await test("the buttons work while a script from elsewhere hangs", async () => {
+  const { page, ctx } = await open(390, { ready: "#tonight", routes: p => p.route(/korok/, () => {}) });
+  await page.waitForSelector(".tn-p"); await page.click("#look-switch", { noWaitAfter: true });
+  await page.waitForSelector("#now .card"); await ctx.close();
 });
 
 await test("shows not arriving: the message is on the page, not folded away", async () => {

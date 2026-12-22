@@ -16,6 +16,7 @@ test('the deck holds still: places kept, new shows join the end, the size is res
   assert.deepEqual(Tonight.settle([], [1, 2, 3], no, 2), [1, 2]);
   assert.deepEqual(Tonight.settle([1, 2], [2, 1, 3], no, 3), [1, 2, 3]);
   assert.deepEqual(Tonight.settle([1, 2, 3], [3, 4], id => id === 1, 3), [1, 3, 4]);
+  assert.deepEqual(Tonight.settle([1, 2], [3, 4, 5], () => true, 2), [1, 2, 3, 4]);   // shows only kept don't crowd out ready ones
 });
 test('a season ends only at a known count with nothing later in it still to air', () => {
   assert.equal(Tonight.endsSeason({ 2: 10 }, 2, 10, null), true);
