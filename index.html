@@ -430,6 +430,9 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 @media (max-width:380px){.cal-tab{padding:6px 7px;}.cal-strip{gap:3px;}.cal-thumb{width:21px;height:32px;}}
 @media (prefers-reduced-motion:reduce){.cal-d{transition:none;}.cal-d.is-sel{transform:none;}}
 </style>
+<link rel="stylesheet" href="tonight.css">
+<script src="tonight.js"></script>
+<script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');document.write('<style>#tonight,#find-toggle,#all-toggle,#find-any,#look-switch{display:none!important}<\/style>');}</script><!-- didn't load: the old look, whole -->
 </head>
 <body>
 <div class="appbar">
@@ -437,6 +440,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
     <div class="appbar-top">
       <div class="header-icon" aria-hidden="true">📺</div>
       <h1>Steph's TV Log</h1>
+      <button id="find-toggle" class="theme-toggle" type="button" aria-label="Find a show" aria-expanded="false">⌕</button>
       <button id="theme-toggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Switch to light theme">🌙</button>
     </div>
     <div class="toolbar">
@@ -450,10 +454,21 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   </div>
 </div>
 <main>
-<p class="updated">Rebuilt from the TV Time export: real watch history, no filler <span id="sync-status" class="sync-status"></span></p>
+<p class="updated"><span class="tagline">Rebuilt from the TV Time export: real watch history, no filler </span><span id="sync-status" class="sync-status"></span></p>
 <div class="westley" id="westley"></div>
 <div class="love-banner" id="love-banner">❤️ I love you spoose ❤️</div>
 <div id="new-releases" style="display:none;"></div>
+<!-- The Tonight look (tonight.js). Hidden in the classic look, which is everything else on this page. -->
+<section id="tonight" aria-label="Tonight">
+  <div class="tn-deck" id="tn-deck" role="group" aria-label="Ready to watch, swipe"><span class="tn-p tn-wait"></span><span class="tn-p tn-wait"></span></div>
+  <div class="tn-now none" id="tn-now">
+    <div aria-live="polite"><h2 class="tn-title" id="tn-title">Getting your shows…</h2><div class="tn-ep" id="tn-ep"></div></div>
+    <div class="tn-dots" id="tn-dots" aria-hidden="true"></div>
+    <button type="button" class="tn-big" id="tn-big" data-fkey="tnbig" hidden></button>
+    <div class="tn-tools" id="tn-tools"></div>
+  </div>
+  <div class="tn-also" id="tn-also" hidden><h2>Also ready</h2><div id="tn-rows"></div></div>
+</section>
 <!-- On a phone this moves below the watch lists (placeOverview); the chips in the app bar and the
      tiles themselves are both filters, so nothing is lost by it sitting lower. -->
 <div id="overview">
@@ -476,6 +491,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
     <div class="cal-strip" id="cal-strip" role="group" aria-label="Days"></div>
     <div class="cal-day" id="cal-day" aria-live="polite"></div>
   </section>
+  <button class="cr" type="button" id="all-toggle" aria-expanded="false"><span class="chev" aria-hidden="true">▶</span><span class="lbl">Everything I follow</span></button>
   <h2 class="slabel"><span class="dot" aria-hidden="true"></span>Ready to watch <span class="count" id="now-count"></span></h2>
   <div class="show-list grid" id="now"></div>
   <h2 class="slabel"><span class="dot" aria-hidden="true"></span>Up next</h2>
@@ -502,7 +518,9 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 <div id="yl-panel" class="panel" style="display:none;margin-top:0.75rem;"></div>
 <button class="cr" type="button" onclick="tog('vs')" aria-expanded="false" aria-controls="vs-panel"><span class="chev" aria-hidden="true">▶</span><span>Viewing stats</span></button>
 <div id="vs-panel" class="panel" style="display:none;margin-top:0.75rem;"></div>
+<button type="button" id="look-switch"></button>
 </main>
+<script>if(Tonight.start)Tonight.start();   // its buttons work now, whatever loads later</script>
 
 <div id="undo-bar" class="undo-bar" style="display:none;" role="status" aria-live="polite">
   <span id="undo-label" class="undo-label"></span>
@@ -652,7 +670,7 @@ function hydrateCustomTmdbData(){
       enrichCustomShow(g.id,g.t);
       continue;
     }
-    if(t.poster) POSTERS[g.id]=t.poster;
+    if(/^\/[\w.-]+$/.test(t.poster||'')) POSTERS[g.id]=t.poster;   // synced data that ends up in an <img> tag: TMDB paths only
     if(t.epCounts) EPISODE_COUNTS[g.id]=t.epCounts;
     // Keep the frozen date out of the calendar's nextAir fallback too.
     if(t.meta) SHOW_META[g.id]={...t.meta,nextAir:null};
@@ -1720,6 +1738,8 @@ function renderAll(){
   watching=[...active.sort((a,b)=>effectiveDate(b.lastWatched)-effectiveDate(a.lastWatched)),
             ...onHold.sort((a,b)=>effectiveDate(b.lastWatched)-effectiveDate(a.lastWatched))];
   const totalEps=shows.reduce((s,g)=>s+(g.epsWatched||0),0);
+  // The 2026-12 look; the lists below are the old one, kept (tonight.js says how to switch back).
+  const deck=typeof Tonight!=='undefined'&&Tonight.on();
   const isFiltering=filterState.query.trim()!==''||filterState.status!=='all';
 
   renderChips();
@@ -1738,6 +1758,7 @@ function renderAll(){
   document.getElementById('results-section').style.display=isFiltering?'':'none';
 
   if(isFiltering){
+    if(deck) Tonight.paint([],[],shows,true);
     renderResults({active,onHold,queue,done,dropped},shows);
   }else{
     // Split the watching list by whether there's actually anything left to watch. Most
@@ -1752,6 +1773,8 @@ function renderAll(){
       else if(g.dormant) paused.push(g);
       else ready.push(g);
     }
+    if(deck) Tonight.paint(ready,paused,shows,false);
+    if(!deck||Tonight.lists()){   // folded away in the Tonight look, so don't build 200 cards on every tap
     document.getElementById('onhold-head').style.display=paused.length?'':'none';
     document.getElementById('onhold-list').style.display=paused.length?'':'none';
     document.getElementById('onhold-count').textContent=`(${paused.length})`;
@@ -1760,6 +1783,7 @@ function renderAll(){
     document.getElementById('now').innerHTML=ready.length?ready.map(nowC).join(''):'<div class="empty">Nothing with unwatched episodes — you\'re caught up on everything.</div>';
     document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qC(g,i+1)).join(''):'<div class="empty">Nothing up next.</div>';
     renderCaughtUp(caught);
+    }
   }
   renderPanels(shows);
   renderNewReleases(shows);
@@ -1825,6 +1849,7 @@ function renderNewReleases(shows){
 // Visible only: while a filter is on, #default-sections is hidden but keeps its old cards.
 const cardFor=id=>[...document.querySelectorAll(`.card[data-show="${id}"]`)].find(c=>c.getClientRects().length)||null;
 function goToShow(id){
+  if(Tonight.go(id)) return;
   let card=cardFor(id);
   if(!card&&(filterState.query||filterState.status!=='all')){ clearFilters(); card=cardFor(id); }
   if(!card&&!open.cu){ tog('cu'); card=cardFor(id); }
@@ -2125,7 +2150,8 @@ function rotateLoveBanner(){
   const el=document.getElementById('love-banner');
   if(!el) return;
   const m=LOVE_MESSAGES[nextLoveIndex()];
-  el.textContent=loveMessageText(m);
+  el.textContent=loveNow=loveMessageText(m);
+  if(Tonight.on()) westleyRefresh();
   el.classList.toggle('tiny',!!m.tiny);
 }
 
@@ -2143,7 +2169,9 @@ function westleySay(text,ms){
   wTimer=setTimeout(()=>{ wMsg=null; wSeed++; westleyRefresh(); },ms||7000);
   westleyRefresh();
 }
+let loveNow='';   // the love note on show; in the Tonight look Westley says it
 function westleyIdle(){
+  if(Tonight.on()&&loveNow) return loveNow;
   const watching=liveShows().filter(g=>g.s==='watching'&&!g.dormant);
   const ready=watching.filter(g=>!isCaughtUp(g)).length;
   const near=wSeed%3===0?watching.find(g=>Westley.mostlyFinished(EPISODE_COUNTS[g.id],g.season,g.ep)):null;
@@ -2160,6 +2188,7 @@ function westleyRefresh(){
   el.innerHTML=`<button type="button" class="westley-btn" onclick="westleyTap()" aria-label="Westley, your host. Tap for a word.">${Westley.svg(masked,2)}</button><span class="westley-say" role="status">${esc(text)}</span>`;
 }
 function westleyTap(){
+  if(Tonight.on()){ wMsg=null; rotateLoveBanner(); if(!wGet(WESTLEY_MASK_KEY)) return; }
   const m=wGet(WESTLEY_MASK_KEY);
   if(m==='unlocked'||m==='on'){
     wSet(WESTLEY_MASK_KEY,m==='on'?'unlocked':'on');
@@ -2227,7 +2256,7 @@ const narrowMq=window.matchMedia('(max-width:600px)');
 function placeOverview(){
   const ov=document.getElementById('overview'), main=document.querySelector('main');
   if(!ov||!main) return;
-  const anchor=narrowMq.matches?document.querySelector('.cr-primary'):document.getElementById('default-sections');
+  const anchor=narrowMq.matches||Tonight.on()?document.querySelector('.cr-primary'):document.getElementById('default-sections');
   if(anchor&&ov.nextElementSibling!==anchor) main.insertBefore(ov,anchor);
 }
 narrowMq.addEventListener?narrowMq.addEventListener('change',placeOverview):narrowMq.addListener(placeOverview);
@@ -2255,6 +2284,7 @@ Promise.all([
   UPCOMING=upcomingData;
   hydrateCustomTmdbData();
   lastRefresh=Date.now();
+  document.documentElement.setAttribute('data-ready','');
   render();
   // Pull on load by pushing: the Worker merges and hands back the truth. This is what
   // restores her progress on a browser whose storage was cleared, and what picks up
