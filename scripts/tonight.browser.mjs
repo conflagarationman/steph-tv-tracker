@@ -222,6 +222,15 @@ await test("the buttons work while a script from elsewhere hangs", async () => {
   await page.waitForSelector("#now .card"); await ctx.close();
 });
 
+await test("a slow connection shows waiting posters and says so, then the shows", async () => {
+  let go; const held = new Promise(r => { go = r; });
+  const { page, errors, ctx } = await open(390, { ready: "#tn-title", routes: p => p.route("**/shows.json*", async r => { await held; await r.fulfill({ json: SHOWS }); }) });
+  eq([await page.locator(".tn-wait").count(), await page.locator(".tn-wait").first().isVisible(), await at(page, "#tn-title")], [2, true, "Getting your shows…"]);
+  go(); await page.waitForSelector("html[data-ready]"); await page.waitForTimeout(200);
+  eq([await page.locator(".tn-wait").count(), await page.locator(".tn-p").count(), await at(page, "#tn-title")], [0, 8, "Middle"]);
+  eq(errors, []); await ctx.close();
+});
+
 await test("shows not arriving: the message is on the page, not folded away", async () => {
   const { page, ctx } = await open(390, { ready: "body.load-failed", routes: p => p.route("**/shows.json*", r => r.abort()) });
   eq([await page.locator("#now .load-error").isVisible(), await page.locator("#tonight").isVisible()], [true, false]);
