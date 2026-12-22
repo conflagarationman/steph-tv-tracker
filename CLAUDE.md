@@ -51,7 +51,7 @@ It's a patch on top of `shows.json`, not a parallel copy:
 
 "tonight" (default) is a poster deck of what's ready, one big button, a finale curtain, and a dimmer palette
 from 9 PM to 5 AM on the dark theme. "classic" is the page as it was, untouched. **Roll back** one device with
-the button at the foot of the page, everyone with `DEFAULT_LOOK` in `tonight.js`, one visit with
+the button at the foot of the page, everyone with `EVERYONE = 'classic'` in `tonight.js`, one visit with
 `?look=classic`. It only draws: every tap goes through the same functions as the old cards, so progress, sync,
 the Worker and the hub's copy of the merge are untouched. Numbers only, no episode titles. The love notes live
 in Westley's bubble there. Checks: `node --test tonight.test.mjs`, `node scripts/tonight.browser.mjs`; the older

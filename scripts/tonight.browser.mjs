@@ -29,7 +29,7 @@ const META = { 1: { status: "Returning Series", lastAired: aired(2, 6, "2026-12-
   3: { status: "Returning Series", lastAired: aired(4, 3, "2026-12-15"), nextAir: aired(4, 4, "2026-12-29") }, 4: { status: "Ended", lastAired: aired(3, 6, "2020-01-01") } };
 for (let i = 0; i < 8; i++) { COUNTS[10 + i] = { 1: 5 }; META[10 + i] = { status: "Ended", lastAired: aired(1, 5, "2020-01-01") }; }
 
-async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {} } = {}) {
+async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {}, routes = null, ready = "html[data-ready]" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion, timezoneId: "America/New_York" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -42,10 +42,11 @@ async function open(width, { hour = 14, query = "", reducedMotion = "reduce", sh
   });
   await page.route("**/shows.json*", json(shows)); await page.route("**/episode-counts.json*", json(COUNTS));
   await page.route("**/show-meta.json*", json(META)); await page.route("**/upcoming.json*", json({})); await page.route("**/tmdb-map.json*", json({}));
+  if (routes) await routes(page);
   await page.clock.setFixedTime(new Date(`2026-12-22T${String(hour).padStart(2, "0")}:00:00-05:00`));
   await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, { "tvtracker-theme": "dark", ...ls });
   await page.goto(`${BASE}/index.html${query}`);
-  await page.waitForSelector("html[data-ready]");
+  await page.waitForSelector(ready);
   await page.waitForTimeout(300);
   return { page, errors, ctx };
 }
@@ -138,6 +139,38 @@ await test("find: opens the search, results replace the deck, closing brings it 
 await test("nothing ready: says so, with no dead button", async () => {
   const { page, errors, ctx } = await open(390, { shows: [] });
   eq([await at(page, "#tn-title"), await page.locator("#tn-big").isVisible()], ["You're all caught up", false]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("tonight.js not loading leaves the whole old page, working", async () => {
+  const { page, errors, ctx } = await open(390, { routes: p => p.route("**/tonight.js", r => r.abort()) });
+  eq([await page.locator("#tonight").isVisible(), await page.locator("#now .card").count(), await page.locator("#look-switch").isVisible()], [false, 12, false]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("shows not arriving: the message is on the page, not folded away", async () => {
+  const { page, ctx } = await open(390, { ready: "body.load-failed", routes: p => p.route("**/shows.json*", r => r.abort()) });
+  eq([await page.locator("#now .load-error").isVisible(), await page.locator("#tonight").isVisible()], [true, false]);
+  await ctx.close();
+});
+
+await test("a show put on hold leaves the deck, even one she just marked; coming back later with nothing ready clears it", async () => {
+  const { page, errors, ctx } = await open(390);
+  await bring(page, 1); await page.click("#tn-big");
+  await page.evaluate(() => { const real = liveShows; window.liveShows = () => real().map(g => g.id === 1 ? { ...g, dormant: true } : g); render(); });
+  eq(await page.locator('.tn-p[data-id="1"]').count(), 0, "on hold but still in the deck");
+  await page.evaluate(() => { window.liveShows = () => []; });
+  const see = v => page.evaluate(v => { Object.defineProperty(document, "visibilityState", { value: v, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  await see("hidden"); await page.clock.setFixedTime(new Date("2026-12-22T15:00:00-05:00")); await see("visible");
+  eq([await page.locator(".tn-p").count(), await at(page, "#tn-title")], [0, "You're all caught up"]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("a release dismissed in the old look has no badge here", async () => {
+  const { page, errors, ctx } = await open(390);
+  eq(await at(page, '.tn-p[data-id="1"] .tn-new'), "New yesterday");
+  await page.evaluate(() => { progress.dismissed = ["1:2:6"]; render(); });
+  eq(await at(page, '.tn-p[data-id="1"] .tn-new'), "");
   eq(errors, []); await ctx.close();
 });
 
