@@ -237,14 +237,20 @@ var Tonight = (function () {
     if (moving) { pending = fn; stale = true; }
     return moving;
   };
-  // A tap means what she can see. If a sync is waiting, show it first; then the tap only counts if
-  // the show she tapped is still at the same episode.
+  // A tap means what she can see. If a sync is waiting, show it first; then a tap in the deck or the rows
+  // only counts if the words she tapped under still say the same thing. The full list's cards wait for a second tap.
   function current(e) {
     if (!stale) return;
-    var b = e.target.closest('button'), id = b && Number(b.dataset.tick || b.dataset.id) || cur, was = cur, act = $('tn-big').dataset.act;
-    var at = shows[id] && spot(shows[id]);
-    moving = false; flush();
-    if (b && b.isConnected && b.closest('#tonight') && cur === was && shows[id] && spot(shows[id]) === at && $('tn-big').dataset.act === act) return;
+    var b = e.target.closest('#tonight button'), row = b && b.dataset.tick;
+    if (!b && !e.target.closest('.card')) return;
+    var says = function () {
+      if (!row) return cur + '|' + epDrawn + '|' + $('tn-big').dataset.act;
+      var t = document.querySelector('.tn-tick[data-tick="' + row + '"]');
+      return t && t.getAttribute('aria-label');
+    };
+    var before = says();
+    moving = false; flush();   // the next scroll event turns moving back on
+    if (b && says() === before) return;
     e.stopPropagation(); e.preventDefault();
   }
   function flush() {
@@ -275,10 +281,8 @@ var Tonight = (function () {
       if (moving && !held) timer = setTimeout(settled, 100);
     }
     if (nativeEnd) {
-      function begin() { moving = true; }
-      function listen() { d.addEventListener('scroll', begin, { passive: true, once: true }); }
-      listen();
-      return d.addEventListener('scrollend', function () { listen(); settled(); });
+      d.addEventListener('scroll', function () { moving = true; }, { passive: true });
+      return d.addEventListener('scrollend', settled);
     }
     d.addEventListener('scroll', function () { moving = true; afterPause(); }, { passive: true });
     // Older Safari can pause while a finger stays down. Native panning cancels pointers.

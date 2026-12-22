@@ -58,7 +58,7 @@ html[data-look="tonight"][data-night]:not([data-theme="light"]) .tn-p img+.tn-sh
 
 .tn-now{text-align:center;min-height:226px;}
 /* Room for a two-line title is always kept, so the button never moves under her thumb mid-swipe */
-.tn-words{min-height:5.3rem;}@media (max-width:359px){.tn-words{min-height:6.8rem;}}.tn-now.none .tn-words{min-height:0;}
+.tn-words{min-height:5.3rem;}@media (min-width:360px){.tn-ep{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}}@media (max-width:359px){.tn-words{min-height:6.8rem;}}.tn-now.none .tn-words{min-height:0;}
 .tn-title{font:800 1.45rem/1.2 Poppins,sans-serif;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
 .tn-ep{line-height:1.5rem;overflow-wrap:anywhere;font-size:1.05rem;color:var(--muted);margin-top:4px;}.tn-ep b{color:var(--yellow);font-size:1.1rem;}
 .tn-roll{display:inline-block;}.tn-roll.in{animation:tn-roll .2s ease-out;}@keyframes tn-roll{from{transform:translateY(12px);opacity:0;}}

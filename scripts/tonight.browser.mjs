@@ -29,7 +29,7 @@ const META = { 1: { status: "Returning Series", lastAired: aired(2, 6, "2026-12-
   3: { status: "Returning Series", lastAired: aired(4, 3, "2026-12-15"), nextAir: aired(4, 4, "2026-12-29") }, 4: { status: "Ended", lastAired: aired(3, 6, "2020-01-01") } };
 for (let i = 0; i < 8; i++) { COUNTS[10 + i] = { 1: 5 }; META[10 + i] = { status: "Ended", lastAired: aired(1, 5, "2020-01-01") }; }
 
-async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {}, routes = null, stored = null, ready = "html[data-ready]" } = {}) {
+async function open(width, { hour = 14, query = "", reducedMotion = "reduce", shows = SHOWS, ls = {}, routes = null, stored = null, init = null, ready = "html[data-ready]" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion, timezoneId: "America/New_York" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -45,6 +45,7 @@ async function open(width, { hour = 14, query = "", reducedMotion = "reduce", sh
   if (routes) await routes(page);
   await page.clock.setFixedTime(new Date(`2026-12-22T${String(hour).padStart(2, "0")}:00:00-05:00`));
   await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, { "tvtracker-theme": "dark", ...ls });
+  if (init) await page.addInitScript(init);
   await page.goto(`${BASE}/index.html${query}`, { waitUntil: "commit" });
   await page.waitForSelector(ready);
   await page.waitForTimeout(300);
@@ -202,6 +203,14 @@ await test("a tap mid-swipe logs the show on screen; a sync that lands mid-swipe
   eq(await at(page, "#tn-ep"), "Next: S2 E5", "the sync still isn't shown");
   await press("#tn-big");
   eq(await page.evaluate(() => [overrides[1].ep, progress.history.length]), [5, 1]);
+  // The season's count can change what is next while her own spot stays the same.
+  await drag(270);
+  await page.evaluate(() => { adoptProgress({ version: 1, history: progress.history, customShows: {}, overrides: { ...overrides, 11: { s: "done" } } }); EPISODE_COUNTS[1] = { 2: 5, 3: 6 }; });
+  await press("#tn-big");
+  eq(await page.evaluate(() => [overrides[1].season, overrides[1].ep]), [2, 5], "a new count changed what the tap logged");
+  await t("touchMove", 90); await page.waitForTimeout(150);
+  eq(await at(page, "#tn-title"), "Finale", "the same swipe stopped updating the words");
+  await page.evaluate(() => { EPISODE_COUNTS[1] = { 2: 10 }; });
   await t("touchEnd"); await page.waitForTimeout(900);
   await bring(page, 1); await page.waitForTimeout(700);
   await drag(90);                                                   // past the middle: the words say Finale
@@ -209,6 +218,22 @@ await test("a tap mid-swipe logs the show on screen; a sync that lands mid-swipe
   eq(title, "Finale");
   await press("#tn-big"); eq(await page.evaluate(i => overrides[i].ep, id), 8, "logged another show");
   await t("touchEnd"); eq(errors, []); await ctx.close();
+});
+
+await test("older Safari (no scrollend): a held swipe keeps sync waiting, letting go shows it; Undo is never blocked", async () => {
+  const { page, errors, ctx } = await open(390, { reducedMotion: "no-preference", init: () => { for (let p = HTMLElement.prototype; p; p = Object.getPrototypeOf(p)) delete p.onscrollend; } });
+  eq(await page.evaluate(() => "onscrollend" in document.querySelector("#tn-deck")), false);
+  const box = await page.locator("#tn-deck").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const t = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
+  await page.click("#tn-big"); await page.waitForTimeout(100);
+  await t("touchStart", 300); for (let x = 285; x >= 250; x -= 7) { await t("touchMove", x); await page.waitForTimeout(16); }
+  await page.waitForTimeout(400);
+  await page.evaluate(() => adoptProgress({ ...progress, overrides: { ...overrides, 3: { s: "done" } } }));
+  eq(await page.locator('.tn-p[data-id="3"]').count(), 1, "redrew under a held finger");
+  await page.evaluate(() => document.querySelector(".undo-btn").click());
+  eq(await page.evaluate(() => progress.history.length), 0, "Undo was blocked");
+  await t("touchEnd"); await page.waitForFunction(() => !document.querySelector('.tn-p[data-id="3"]'), null, { timeout: 4000 });
+  eq(errors, []); await ctx.close();
 });
 
 await test("with motion on, a real swipe picks the next show and the button logs that one", async () => {
