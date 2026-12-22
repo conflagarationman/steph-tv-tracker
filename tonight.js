@@ -73,7 +73,7 @@ var Tonight = (function () {
     root.setAttribute('data-look', name);
     tick(); paintSwitch(); placeOverview(); wLast = ''; render(); window.scrollTo(0, 0);
   }
-  function paintSwitch() { var b = $('look-switch'); if (b) b.textContent = on() ? 'Use the old look' : 'Use the new look'; }
+  function paintSwitch() { var b = $('look-switch'); if (b && !EVERYONE) b.textContent = on() ? 'Use the old look' : 'Use the new look'; }
   function find(open) {
     root.toggleAttribute('data-find', open);
     $('find-toggle').setAttribute('aria-expanded', String(open));
