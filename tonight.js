@@ -68,7 +68,7 @@ var Tonight = (function () {
   tick();
   setInterval(tick, 60000);
   function setLook(name) {
-    moving = false; pending = null;
+    moving = stale = false; pending = null;
     look = name;
     try { localStorage.setItem(KEY, name); } catch (e) {}
     root.setAttribute('data-look', name);
@@ -286,7 +286,7 @@ var Tonight = (function () {
     }
     d.addEventListener('scroll', function () { moving = true; afterPause(); }, { passive: true });
     // Older Safari can pause while a finger stays down. Native panning cancels pointers.
-    function touch(e) { held = !!e.touches.length; afterPause(); }
+    function touch(e) { held = !!e.targetTouches.length; afterPause(); }
     ['touchstart', 'touchend', 'touchcancel'].forEach(function (name) {
       d.addEventListener(name, touch, { passive: true });
     });
