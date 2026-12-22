@@ -430,8 +430,8 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 @media (max-width:380px){.cal-tab{padding:6px 7px;}.cal-strip{gap:3px;}.cal-thumb{width:21px;height:32px;}}
 @media (prefers-reduced-motion:reduce){.cal-d{transition:none;}.cal-d.is-sel{transform:none;}}
 </style>
-<link rel="stylesheet" href="tonight.css">
-<script src="tonight.js"></script>
+<link rel="stylesheet" href="tonight.css?v=2">
+<script src="tonight.js?v=2"></script>
 <script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');document.write('<style>#tonight,#find-toggle,#all-toggle,#find-any,#look-switch{display:none!important}<\/style>');}</script><!-- didn't load: the old look, whole -->
 </head>
 <body>
@@ -462,10 +462,14 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 <section id="tonight" aria-label="Tonight">
   <div class="tn-deck" id="tn-deck" role="group" aria-label="Ready to watch, swipe"><span class="tn-p tn-wait"></span><span class="tn-p tn-wait"></span></div>
   <div class="tn-now none" id="tn-now">
-    <div aria-live="polite"><h2 class="tn-title" id="tn-title">Getting your shows…</h2><div class="tn-ep" id="tn-ep"></div></div>
+    <div class="tn-words" aria-live="polite"><h2 class="tn-title" id="tn-title">Getting your shows…</h2><div class="tn-ep" id="tn-ep"></div></div>
     <div class="tn-dots" id="tn-dots" aria-hidden="true"></div>
     <button type="button" class="tn-big" id="tn-big" data-fkey="tnbig" hidden></button>
-    <div class="tn-tools" id="tn-tools"></div>
+    <div class="tn-tools" id="tn-tools" hidden>
+      <button type="button" id="tn-recap" data-tool="recap">Previously on…</button>
+      <button type="button" data-tool="episodes">Episodes</button>
+      <button type="button" data-tool="edit">Fix my spot</button>
+    </div>
   </div>
   <div class="tn-also" id="tn-also" hidden><h2>Also ready</h2><div id="tn-rows"></div></div>
 </section>
@@ -770,10 +774,10 @@ function undoLast(){
   render();
 }
 
-function updateOverride(id,patch){
+function updateOverride(id,patch,redraw=render){
   overrides[id]={...(isLive(overrides[id])?overrides[id]:{}),...patch,updatedAt:nowIso()};
   saveProgress();
-  render();
+  redraw();
 }
 const epCmp=(a,b)=>a.season!==b.season?a.season-b.season:a.ep-b.ep;
 function nextEpisode(g){
@@ -835,7 +839,7 @@ function nextAirEl(g){
   const n=upcomingEpisode(g);
   return n?`<span class="next-pill">📅 S${n.season}·E${n.ep} ${fmtDateShort(n.airDate)}</span>`:'';
 }
-function markWatched(id){
+function markWatched(id,redraw){
   const g=liveShows().find(x=>x.id===id);
   if(!g||isCaughtUp(g)) return;
   const {season,ep}=nextEpisode(g);
@@ -845,7 +849,8 @@ function markWatched(id){
   westleySay(Westley.line('watched',{mostly:Westley.mostlyFinished(counts,season,ep)}));
   const k=logHistory({id, title:g.t, action:'watched', season, ep});
   pushUndo(id,`Marked ${g.t} S${season}·E${ep}`,k);
-  updateOverride(id,{season, ep, epsWatched:(g.epsWatched||0)+1, lastWatched:todayStr(), dormant:false});
+  const patch={season, ep, epsWatched:(g.epsWatched||0)+1, lastWatched:todayStr(), dormant:false};
+  updateOverride(id,patch,redraw?()=>redraw({...g,...patch}):render);
 }
 // Moves a show out of "watching" and into the archive, stamped with this month so it
 // lands in the right Year log / Archive group.
@@ -1726,6 +1731,14 @@ function render(){
   const next=peers[Math.min(idx,peers.length-1)];
   if(next) next.focus({preventScroll:true});
 }
+// A regular deck episode leaves the watching groups and the folded lists alone.
+function renderWatched(){
+  const shows=liveShows();
+  document.getElementById('total-eps').textContent=shows.reduce((s,g)=>s+(g.epsWatched||0),0).toLocaleString();
+  renderCalendar(shows);
+  if(open.vs) renderPanels(shows);
+  else renderHistoryPanel();
+}
 function renderAll(){
   const shows=liveShows();
   renderCalendar(shows);
@@ -1751,7 +1764,7 @@ function renderAll(){
     <button type="button" class="stat${filterState.status==='queue'?' active':''}" data-fkey="stat-queue" style="border-left-color:var(--muted)" onclick="setStatusFilter('queue')"><div class="stat-n" style="color:var(--muted)">${queue.length}</div><div class="stat-l">Up next</div></button>
     <button type="button" class="stat${filterState.status==='done'?' active':''}" data-fkey="stat-done" style="border-left-color:var(--green)" onclick="setStatusFilter('done')"><div class="stat-n" style="color:var(--green)">${done.length}</div><div class="stat-l">Done</div></button>
     <button type="button" class="stat${filterState.status==='dropped'?' active':''}" data-fkey="stat-dropped" style="border-left-color:var(--red)" onclick="setStatusFilter('dropped')"><div class="stat-n" style="color:var(--red)">${dropped.length}</div><div class="stat-l">Dropped</div></button>
-    <div class="stat" style="border-left-color:var(--blue)"><div class="stat-n" style="color:var(--blue);font-size:1.1rem">${totalEps.toLocaleString()}</div><div class="stat-l">Total eps</div></div>
+    <div class="stat" style="border-left-color:var(--blue)"><div id="total-eps" class="stat-n" style="color:var(--blue);font-size:1.1rem">${totalEps.toLocaleString()}</div><div class="stat-l">Total eps</div></div>
   `;
 
   document.getElementById('default-sections').style.display=isFiltering?'none':'';
@@ -1867,7 +1880,8 @@ function goToShow(id){
 // what sits above the viewport. Hold the first card she can see where it is, so the page doesn't
 // slide under her thumb. Not used for taps: marking a show re-sorts it, and chasing it is wrong.
 function renderKeepingPosition(){
-  if(window.scrollY<=0) return render();
+  if(Tonight.on()&&Tonight.deferRefresh&&Tonight.deferRefresh(renderKeepingPosition)) return;
+  if(window.scrollY<=0||(!Tonight.lists()&&!document.getElementById('tonight').hidden)) return render();
   const vh=window.innerHeight;
   const anchor=[...document.querySelectorAll('.card[data-show]')].find(c=>{ const r=c.getBoundingClientRect(); return r.bottom>0&&r.top<vh; });
   const id=anchor&&anchor.dataset.show, top=anchor&&anchor.getBoundingClientRect().top;
