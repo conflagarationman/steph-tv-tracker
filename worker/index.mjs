@@ -1,4 +1,5 @@
 import { merge, pruneTombstones, emptyDoc } from './merge.mjs';
+import { cleanDoc } from './clean.mjs';
 import { corsOrigin, writeGate, handleAuth } from './auth.mjs';
 import { lookupShow, lookupEpisodes } from '../tmdb.mjs';
 import { applyAutolog } from './autolog.mjs';
@@ -10,9 +11,10 @@ import { applyAutolog } from './autolog.mjs';
 // Progress is committed to a separate `data` branch, NOT main — a commit to main would
 // trigger a GitHub Pages rebuild on every episode marked watched.
 //
-// POST /progress     body: the device's local copy -> merged with the stored copy, committed,
-//                    and the merged result returned for the device to adopt. Needs a Face ID
-//                    session (X-Session) when REQUIRE_AUTH is on; see auth.mjs.
+// POST /progress     body: the device's local copy -> checked (clean.mjs), merged with the
+//                    stored copy, committed if that changed anything, and the merged result
+//                    returned for the device to adopt. Needs a Face ID session (X-Session)
+//                    when REQUIRE_AUTH is on; see auth.mjs.
 // POST /auth/*       Face ID sign-in, invites and devices (auth.mjs).
 // POST /autolog      body: {plays:[{id,season,ep,playedAt}], bases:{id: shows.json record}} from
 //                    the Jellyfin watcher on Linux-beast (scripts/jellyfin-autolog.mjs). Marks
@@ -37,6 +39,8 @@ import { applyAutolog } from './autolog.mjs';
 
 const FILE = 'progress.json';
 const UA = 'steph-tv-tracker-sync';
+// Most seasons one /tmdb-episodes call may ask for (5 TMDB calls). Saturday Night Live has 52.
+const MAX_SEASONS = 100;
 
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
   status,
@@ -96,6 +100,12 @@ async function write(env, doc, sha, note) {
   return res;
 }
 
+// The same document apart from its save time? Key order is ignored: GitHub's copy and a merge can
+// list the same shows in a different order.
+const canon = (v) => (Array.isArray(v) ? v.map(canon)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+const contents = ({ updatedAt, ...rest }) => JSON.stringify(canon(rest));
+
 // Read-merge-write against a sha. If another device committed in between, GitHub rejects
 // the write and we start over from its version — the merge is what makes that safe to
 // retry, since replaying our copy against newer data can't lose either side.
@@ -104,6 +114,9 @@ async function syncWithRetry(env, incoming, attempts = 4) {
   for (let i = 0; i < attempts; i++) {
     const { doc, sha, corrupt } = await read(env);
     const merged = pruneTombstones(merge(incoming, doc));
+    // Opening the page sends her copy even when nothing changed (71% of saves up to 2026-12-23).
+    // There is nothing to store then, so answer with what is stored and skip the commit.
+    if (sha && !corrupt && contents(merged) === contents(doc)) return { ...merged, updatedAt: doc.updatedAt ?? merged.updatedAt };
     const note = `${Object.keys(merged.overrides).length} shows` +
       (corrupt ? `; replaced unreadable ${FILE}, previous version is in this branch's history` : '');
     const res = await write(env, merged, sha, note);
@@ -126,7 +139,7 @@ async function autologWithRetry(env, plays, bases, attempts = 4) {
     if (corrupt) throw new Error(`read: stored ${FILE} is unreadable; autolog skipped`);
     const result = applyAutolog({ ...emptyDoc(), ...doc }, plays, bases);
     if (!result.applied.length) return result;
-    const merged = pruneTombstones(merge(result.doc, doc));
+    const merged = pruneTombstones(merge(cleanDoc(result.doc), doc));
     const res = await write(env, merged, sha, `Jellyfin: ${result.applied.length} episode${result.applied.length === 1 ? '' : 's'}`);
     if (res.ok) return result;
     last = `${res.status}: ${await res.text()}`;
@@ -135,6 +148,25 @@ async function autologWithRetry(env, plays, bases, attempts = 4) {
   }
   throw new Error(`write failed after ${attempts} attempts — ${last}`);
 }
+
+// ---- Rate limits (wrangler.toml [[ratelimits]]) ----
+// The key in the page is public, so anyone can call this Worker, and every read of the stored
+// copy spends Jonny's GitHub API allowance (5,000 calls an hour, shared with all his own tools).
+// PER_VISITOR stops one address looping; ALL_READS is one shared count for reads of the stored
+// copy, so many addresses together can't use the allowance up either. Her saves are never counted
+// in ALL_READS, so a flood of readers can't block them.
+//
+// A limiter that is missing or broken lets the request through: this protects a quota, and must
+// never be the reason an episode doesn't save.
+async function overLimit(limiter, key) {
+  if (!limiter) return false;
+  try { return !(await limiter.limit({ key })).success; } catch { return false; }
+}
+const tooMany = (origin) => {
+  const res = json({ error: 'too many requests, try again in a minute' }, 429, origin);
+  res.headers.set('Retry-After', '60');
+  return res;
+};
 
 // Constant-time compare, so the key can't be guessed a character at a time from response timing.
 function sameKey(a, b) {
@@ -186,6 +218,8 @@ export default {
     // boundary for writes is the Face ID session checked by writeGate below.
     if (!cors.ok) return json({ error: 'origin not allowed' }, 403, origin);
 
+    if (await overLimit(env.PER_VISITOR, request.headers.get('CF-Connecting-IP') || 'unknown')) return tooMany(origin);
+
     const url = new URL(request.url);
     if (url.pathname.endsWith('/autolog')) return handleAutolog(request, env);
     const authRes = await handleAuth(request, env, url, json, origin);
@@ -215,8 +249,9 @@ export default {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405, origin);
       const tmdbId = url.searchParams.get('tmdbId');
       if (!tmdbId || !/^\d+$/.test(tmdbId)) return json({ error: 'missing or invalid tmdbId' }, 400, origin);
-      const seasonNums = (url.searchParams.get('seasons') || '').split(',').map((s) => s.trim()).filter((s) => /^\d+$/.test(s));
+      const seasonNums = [...new Set((url.searchParams.get('seasons') || '').split(',').map((s) => s.trim()).filter((s) => /^\d{1,4}$/.test(s)))];
       if (!seasonNums.length) return json({ error: 'missing seasons' }, 400, origin);
+      if (seasonNums.length > MAX_SEASONS) return json({ error: `too many seasons (at most ${MAX_SEASONS})` }, 400, origin);
       if (!env.TMDB_API_KEY) return json({ error: 'TMDB not configured on this server' }, 502, origin);
       try {
         const result = await lookupEpisodes(tmdbId, seasonNums, env.TMDB_API_KEY);
@@ -230,6 +265,7 @@ export default {
 
     try {
       if (request.method === 'GET') {
+        if (await overLimit(env.ALL_READS, 'progress')) return tooMany(origin);
         const { doc, corrupt } = await read(env);
         // Never hand the page an empty doc for a store we couldn't read: a device would adopt
         // it and blank its view and cached copy. A save (POST) is what repairs the file.
@@ -245,7 +281,7 @@ export default {
         if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
           return json({ error: 'body must be a progress object' }, 400, origin);
         }
-        const merged = await syncWithRetry(env, incoming);
+        const merged = await syncWithRetry(env, cleanDoc(incoming));
         return json(merged, 200, origin);
       }
       return json({ error: 'method not allowed' }, 405, origin);

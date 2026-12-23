@@ -96,14 +96,16 @@ export function watchProviders(details) {
   return { on, link: region.link || null };
 }
 
-// Episode titles/synopses for a set of seasons, in one upstream call regardless of how many
-// seasons are asked for — TMDB's append_to_response supports season sub-requests
-// (`season/1,season/2,...`) alongside the main /tv/{id} call, so this never costs more than
-// the single-show lookup above does. Keyed by season number (string) to match EPISODE_COUNTS'
+// Episode titles/synopses for a set of seasons. TMDB's append_to_response takes season
+// sub-requests (`season/1,season/2,...`) alongside the main /tv/{id} call, but refuses more than
+// 20 of them, so this is one upstream call per 20 seasons: one for nearly every show, three for
+// Saturday Night Live. Keyed by season number (string) to match EPISODE_COUNTS'
 // shape client-side. A season TMDB doesn't have data for yet (e.g. unaired) comes back [].
 export async function lookupEpisodes(tmdbId, seasonNums, apiKey) {
-  const append = seasonNums.map((n) => `season/${n}`).join(',');
-  const data = await tmdbGet(`/tv/${tmdbId}`, apiKey, { append_to_response: append });
+  const groups = [];
+  for (let i = 0; i < seasonNums.length; i += 20) groups.push(seasonNums.slice(i, i + 20));
+  const data = Object.assign({}, ...await Promise.all(groups.map((g) =>
+    tmdbGet(`/tv/${tmdbId}`, apiKey, { append_to_response: g.map((n) => `season/${n}`).join(',') }))));
   const result = {};
   for (const n of seasonNums) {
     const season = data[`season/${n}`];

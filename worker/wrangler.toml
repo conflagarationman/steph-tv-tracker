@@ -37,6 +37,18 @@ SITE = "steph"
 binding = "FAMILY_AUTH"
 id = "5fddcde369a74c2dbb48923fc0702d75"
 
+# Rate limits, counted per Cloudflare location and approximate by design. See overLimit() in
+# index.mjs. namespace_id is any number not used by another limiter on this Cloudflare account.
+[[ratelimits]]
+name = "PER_VISITOR"
+namespace_id = "20261"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "ALL_READS"
+namespace_id = "20262"
+simple = { limit = 40, period = 60 }
+
 [secrets]
 required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY", "TMDB_API_KEY", "AUTOLOG_KEY"]
 
