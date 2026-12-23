@@ -156,6 +156,90 @@ await test('a file too big for the contents API fails the save instead of overwr
   assert.equal(get.status, 502);
 });
 
+// ── nothing changed, bad values, rate limits ────────────────────────────────────────────
+const STORED = () => ({ version: 1, updatedAt: T1, overrides: { 9: { ep: 4, season: 1, updatedAt: T1 } }, customShows: {}, history: [{ id: 9, at: T1, action: 'watched' }], dismissed: ['9:1:4'], historyRemoved: [] });
+
+await test('a save that changes nothing is answered without a commit', async () => {
+  const gh = fakeGitHub({ file: JSON.stringify(STORED()) });
+  // The same record with its keys in another order, as a browser may send it.
+  const res = await post({ historyRemoved: [], dismissed: ['9:1:4'], history: [{ action: 'watched', at: T1, id: 9 }], customShows: {}, overrides: { 9: { updatedAt: T1, season: 1, ep: 4 } }, updatedAt: T2, version: 1 });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), STORED(), 'the page still gets the stored copy, with its own save time');
+  assert.equal(gh.writes, 0);
+});
+
+await test('an older or emptier copy of the same record is also no commit', async () => {
+  const gh = fakeGitHub({ file: JSON.stringify(STORED()) });
+  assert.deepEqual(await (await post({ overrides: {}, history: [] })).json(), STORED());
+  assert.equal(gh.writes, 0);
+});
+
+await test('any real change still commits', async () => {
+  for (const change of [
+    { overrides: { 9: { ep: 5, season: 1, updatedAt: T2 } } },
+    { history: [{ id: 9, at: T2, action: 'watched' }] },
+    { dismissed: ['9:1:5'] },
+    { historyRemoved: [`9@${T1}`] },
+    { customShows: { 77: { id: 77, t: 'New', updatedAt: T1 } } }
+  ]) {
+    const gh = fakeGitHub({ file: JSON.stringify(STORED()) });
+    assert.equal((await post(change)).status, 200);
+    assert.equal(gh.writes, 1, JSON.stringify(change));
+  }
+});
+
+await test('the first save and a repair are written even when the record is empty', async () => {
+  const first = fakeGitHub({ file: null });
+  await post({});
+  assert.equal(first.writes, 1);
+  const repair = fakeGitHub({ file: 'not json{{' });
+  await post({});
+  assert.equal(repair.writes, 1);
+});
+
+await test('markup in a number field is never stored', async () => {
+  const gh = fakeGitHub({ file: JSON.stringify(STORED()) });
+  const res = await post({ overrides: { 5: { ep: 3, epsWatched: '<img src=x onerror=alert(1)>', updatedAt: T1 } } });
+  assert.equal((await res.json()).overrides[5].ep, 3);
+  assert.doesNotMatch(gh.file, /onerror/);
+});
+
+const limiter = (allow) => ({ keys: [], async limit({ key }) { this.keys.push(key); return { success: this.keys.length <= allow }; } });
+const call = (limits, init = {}, path = 'progress') => worker.fetch(new Request(`https://w.dev/${path}`, {
+  ...init, headers: { Origin: ORIGIN, 'X-Sync-Key': 'k', 'CF-Connecting-IP': '203.0.113.7', ...(init.headers || {}) }
+}), { ...env, ...limits });
+
+await test('one visitor over the limit gets a readable 429 and GitHub is not asked', async () => {
+  fakeGitHub({ file: JSON.stringify(STORED()) });
+  const PER_VISITOR = limiter(1);
+  assert.equal((await call({ PER_VISITOR })).status, 200);
+  globalThis.fetch = async () => { throw new Error('must not reach GitHub'); };
+  for (const path of ['progress', 'tmdb-lookup?title=X', 'tmdb-episodes?tmdbId=1&seasons=1', 'auth/me', 'autolog']) {
+    const res = await call({ PER_VISITOR }, {}, path);
+    assert.equal(res.status, 429, path);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN, 'the page must be able to read it');
+    assert.equal(res.headers.get('Retry-After'), '60');
+  }
+  assert.ok(PER_VISITOR.keys.every((k) => k === '203.0.113.7'));
+});
+
+await test('reads of the stored copy share one limit; her saves are not counted in it', async () => {
+  const gh = fakeGitHub({ file: JSON.stringify(STORED()) });
+  const ALL_READS = limiter(1);
+  assert.equal((await call({ ALL_READS })).status, 200);
+  assert.equal((await call({ ALL_READS }, { headers: { 'CF-Connecting-IP': '198.51.100.9' } })).status, 429);
+  const save = await call({ ALL_READS }, { method: 'POST', body: JSON.stringify({ dismissed: ['9:1:5'] }) });
+  assert.equal(save.status, 200, 'a flood of readers must not block a save');
+  assert.equal(gh.writes, 1);
+});
+
+await test('a missing or broken limiter lets requests through', async () => {
+  fakeGitHub({ file: JSON.stringify(STORED()) });
+  const broken = { limit: async () => { throw new Error('down'); } };
+  assert.equal((await call({})).status, 200);
+  assert.equal((await call({ PER_VISITOR: broken, ALL_READS: broken })).status, 200);
+});
+
 await test('progress is written to the data branch, never main', async () => {
   fakeGitHub({ file: null });
   let seen;
@@ -303,6 +387,15 @@ await test('tmdb-episodes requires a valid numeric tmdbId', async () => {
 await test('tmdb-episodes requires at least one valid season', async () => {
   assert.equal((await episodes('tmdbId=42')).status, 400);
   assert.equal((await episodes('tmdbId=42&seasons=abc')).status, 400);
+});
+
+await test('tmdb-episodes refuses an absurd number of seasons, and asks for each season once', async () => {
+  const many = Array.from({ length: 101 }, (_, i) => i + 1).join(',');
+  assert.equal((await episodes(`tmdbId=42&seasons=${many}`)).status, 400);
+  let asked;
+  globalThis.fetch = async (url) => { asked = new URL(String(url)).searchParams.get('append_to_response'); return new Response('{}', { status: 200 }); };
+  assert.equal((await episodes('tmdbId=42&seasons=1,1,2')).status, 200);
+  assert.equal(asked, 'season/1,season/2');
 });
 
 await test('tmdb-episodes fails cleanly (502, not a crash) when the server has no TMDB key configured', async () => {

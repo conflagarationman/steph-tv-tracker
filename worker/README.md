@@ -2,8 +2,8 @@
 
 Backs Steph's progress with durable storage so a Safari data-eviction can't lose it.
 
-Until this is deployed, `SYNC` in `index.html` is empty and the page behaves exactly as
-before — local only. Nothing breaks by leaving it unconfigured.
+Live since July 2026 at `steph-tv-tracker-sync.jonny-wilczynski.workers.dev`. If `SYNC` in
+`index.html` were emptied, the page would fall back to local only.
 
 ## Why a Worker at all
 
@@ -21,6 +21,15 @@ sees it.
   place (`merge.mjs`).
 - The merge is **union-biased** — where two devices disagree unresolvably, data survives.
   Deletes leave a `{__deleted:true}` tombstone so they don't get resurrected by a merge.
+- What a device sends is checked first (`clean.mjs`): a value that isn't what its field is for
+  is dropped, so nothing but numbers can end up in a number field. Unknown fields pass through.
+- A save that changes nothing is answered without a commit. Opening the page sends her copy
+  every time, and before 2026-12-23 that was 71% of all commits here.
+- Only a device unlocked with Face ID may write (`auth.mjs`). Reading needs no sign-in.
+- Rate limits (`[[ratelimits]]` in `wrangler.toml`): 60 requests a minute per visitor, and 40
+  reads of the stored copy a minute in total, because each one spends the GitHub token's hourly
+  allowance. Over the limit gets a 429. Her saves are not counted in the shared one. The counts
+  are per Cloudflare location and approximate; a missing limiter lets everything through.
 - Progress is committed to the **`data` branch, not `main`**. A commit to `main` would
   trigger a GitHub Pages rebuild every time she marks an episode watched.
 - Every write is a commit, so the restore path for anything — bug, bad write, vandalism —
@@ -55,6 +64,9 @@ npx wrangler secret put SYNC_KEY         # any random string, e.g. `openssl rand
 npx wrangler deploy
 ```
 
+The other secrets (`AUTH_SECRET`, `TMDB_API_KEY`, `AUTOLOG_KEY`) are listed with what they do in
+`wrangler.toml`. Undo a deploy with `npx wrangler rollback`.
+
 Note the deployed URL, e.g. `https://steph-tv-tracker-sync.<subdomain>.workers.dev`.
 
 **4. Point the page at it.** In `index.html`, fill in `SYNC`:
@@ -72,15 +84,15 @@ and it means the local copy is durable too.
 
 ## About the sync key
 
-It's in a public page, so it's public. It deters drive-by writes; it does not
-authenticate anyone. That's a deliberate trade: real auth would mean a login for a
-non-technical user, to protect a list of TV episodes. The safety net is the git history —
-anything unwanted is one `git revert` away.
+It's in a public page, so it's public. It deters drive-by requests; it does not authenticate
+anyone. Writing is what Face ID protects: a save needs a session from a device that holds one of
+the family's passkeys (`auth.mjs`, shared byte for byte with game-tracker). The safety net under
+that is the git history: anything unwanted is one `git revert` away.
 
 ## Tests
 
 ```bash
-npm test        # merge.test.mjs + index.test.mjs, no network or token needed
+npm test        # merge, clean, index, autolog and auth tests; no network or token needed
 ```
 
 `index.test.mjs` stubs the GitHub contents API, so the read-merge-write path and its

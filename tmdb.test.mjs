@@ -145,6 +145,21 @@ await testAsync('lookupEpisodes fetches multiple seasons in a single upstream ca
   assert.deepEqual(result['2'], [{ ep: 1, name: 'Hello, Ms. Cobel', overview: null, airDate: '2025-01-17' }]);
 });
 
+await testAsync('lookupEpisodes splits a long-running show into calls of 20 seasons, the most TMDB accepts', async () => {
+  const sizes = [];
+  globalThis.fetch = async (url) => {
+    const asked = new URL(String(url)).searchParams.get('append_to_response').split(',');
+    sizes.push(asked.length);
+    if (asked.length > 20) return new Response('too many', { status: 400 });
+    return new Response(JSON.stringify(Object.fromEntries(asked.map((k) => [k, { episodes: [{ episode_number: 1, name: k }] }]))), { status: 200 });
+  };
+  const seasons = Array.from({ length: 52 }, (_, i) => String(i + 1));
+  const result = await lookupEpisodes(1667, seasons, 'fake-key');
+  assert.deepEqual(sizes, [20, 20, 12]);
+  assert.equal(Object.keys(result).length, 52);
+  for (const n of seasons) assert.equal(result[n][0].name, `season/${n}`);
+});
+
 await testAsync('lookupEpisodes returns an empty list for a season TMDB has no data for', async () => {
   stubFetch(async () => new Response(JSON.stringify({ 'season/1': null }), { status: 200 }));
   const result = await lookupEpisodes(42, ['1'], 'fake-key');
