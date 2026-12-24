@@ -32,8 +32,9 @@ and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `sea
    **jonny-only-files**. Red, missing or still running means it doesn't ship, however small it looks.
 5. Ask: "Want me to put it on your page?" Merge only on her yes, with a normal merge. Tell her it shows up within
    about 10 minutes, after she closes and reopens the page.
-6. **"Undo it"** means: revert that merge in a new pull request, the same way. Her watched episodes are kept
-   somewhere else, so undoing a page change never loses them.
+6. **"Undo it"** means: revert that merge in a new pull request, the same way. That brings the old page back, not
+   her progress. If episodes she marked look wrong or gone, stop, change nothing else and open an issue for Jonny:
+   there is a dated copy of her progress for every night.
 
 **Leave these to Jonny's Claude**, even if the fix looks easy. The `jonny-only-files` check stops them:
 
@@ -45,7 +46,9 @@ and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `sea
 - `shows.json`, `.github/`, and the Jellyfin auto-log files in `scripts/`.
 - The `data` branch: that's everything she has marked. Never push to it, reset it or delete it. No check can stop
   this one, so it's on you.
-- What a saved show looks like (`progress.json` below): the Worker and the Home Hub read it too.
+- Everything in `index.html` that stores, merges or sends her progress (`storeProgress`, `joinCopies`, `pushSync`,
+  undo and removals), and what a saved show looks like (`progress.json` below). The Worker and the Home Hub follow
+  the same rules. No check stops this one either.
 - Never force-push or rewrite history on `main`.
 
 For those, open an issue titled "For Jonny: ..." with what she saw, when, and what you found. Tell her plainly
