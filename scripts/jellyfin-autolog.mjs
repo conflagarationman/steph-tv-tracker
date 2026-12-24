@@ -29,7 +29,9 @@ const CFG = {
   jellyfin: process.env.JELLYFIN_URL || 'http://127.0.0.1:8096',
   user: process.env.JELLYFIN_USER || 'Steph.wilc',
   worker: process.env.AUTOLOG_URL || 'https://steph-tv-tracker-sync.jonny-wilczynski.workers.dev/autolog',
-  raw: 'https://raw.githubusercontent.com/conflagarationman/steph-tv-tracker',
+  // The public key from index.html, for reading the stored progress through the Worker.
+  syncKey: '17a6060922fbcb9bea48c3a0efde3033',
+  raw: process.env.TRACKER_RAW || 'https://raw.githubusercontent.com/conflagarationman/steph-tv-tracker',
   keyDir: path.join(os.homedir(), '.config/steph-tv-autolog'),
   stateFile: path.join(os.homedir(), '.local/state/steph-tv-autolog/seen.json')
 };
@@ -72,17 +74,20 @@ export function trackerIndex({ shows, tmdbMap, progress }) {
 
 export const playKey = (item) => `${item.Id}@${item.UserData && item.UserData.LastPlayedDate}`;
 
+// Finished, past the grace period, inside the window and not handled before.
+export function isNewPlay(it, { now, since, seen }) {
+  const ud = it.UserData || {};
+  const ended = Date.parse(ud.LastPlayedDate);
+  return !!ud.Played && Number.isFinite(ended) && ended <= now - GRACE_MIN * 60e3 && ended >= since && !seen[playKey(it)];
+}
+
 // Jellyfin items -> plays for the Worker. `series` maps Jellyfin SeriesId -> TMDB id.
 export function toPlays(items, series, index, { now, since, seen }) {
   const plays = [], bases = {}, skipped = [], keys = [];
-  const graceCut = now - GRACE_MIN * 60e3;
   for (const it of items || []) {
-    const ud = it.UserData || {};
-    const ended = Date.parse(ud.LastPlayedDate);
-    if (!ud.Played || !Number.isFinite(ended)) continue;
-    if (ended > graceCut || ended < since) continue;
+    if (!isNewPlay(it, { now, since, seen })) continue;
+    const ended = Date.parse(it.UserData.LastPlayedDate);
     const key = playKey(it);
-    if (seen[key]) continue;
     const label = `${it.SeriesName || '?'} S${it.ParentIndexNumber}E${it.IndexNumber}`;
     const season = it.ParentIndexNumber, ep = it.IndexNumberEnd || it.IndexNumber;
     if (!Number.isInteger(season) || season < 1 || !Number.isInteger(ep) || ep < 1) {
@@ -149,7 +154,10 @@ async function main() {
   const since = windowStart(state, now);
 
   const q = new URLSearchParams({ userId: user.Id, IncludeItemTypes: 'Episode', Recursive: 'true', Filters: 'IsPlayed', SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: '100', EnableUserData: 'true' });
-  const { Items: items = [] } = await getJson(`${CFG.jellyfin}/Items?${q}`, auth);
+  const { Items: all = [] } = await getJson(`${CFG.jellyfin}/Items?${q}`, auth);
+  // Nearly every run finds nothing new, so stop here rather than fetch her tracker 96 times a day.
+  const items = all.filter((it) => isNewPlay(it, { now, since, seen: state.seen || {} }));
+  if (!items.length && state.since) { console.log('nothing new'); return; }
   const seriesIds = [...new Set(items.map((i) => i.SeriesId).filter(Boolean))];
   const series = {};
   if (seriesIds.length) {
@@ -158,11 +166,15 @@ async function main() {
     for (const s of ss) if (s.ProviderIds && s.ProviderIds.Tmdb) series[s.Id] = s.ProviderIds.Tmdb;
   }
 
+  // All three must arrive. Without her progress, a show she added herself would look like "not in
+  // her tracker" and the episode would be marked handled and lost for good. A failure here ends the
+  // run before anything is remembered, so the next one, 15 minutes later, tries again.
   const [shows, tmdbMap, progress] = await Promise.all([
     getJson(`${CFG.raw}/main/shows.json`),
     getJson(`${CFG.raw}/main/tmdb-map.json`),
-    getJson(`${CFG.raw}/data/progress.json`).catch(() => ({}))
+    getJson(CFG.worker.replace(/\/autolog$/, '/progress'), { 'X-Sync-Key': CFG.syncKey })
   ]);
+  if (!Array.isArray(shows) || !progress || typeof progress.customShows !== 'object') throw new Error('the tracker data came back incomplete');
   const index = trackerIndex({ shows, tmdbMap, progress });
   const { plays, bases, skipped, keys } = toPlays(items, series, index, { now, since, seen: state.seen || {} });
 
