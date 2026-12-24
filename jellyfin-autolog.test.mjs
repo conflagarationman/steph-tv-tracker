@@ -115,21 +115,21 @@ test('old handled keys are pruned', () => {
 // ---- a whole run against stub servers: what is remembered when something is down ------------
 // Runs the real script as the timer does, with its own HOME, so nothing on this machine is touched.
 const stored = { version: 1, updatedAt: '2026-12-08T04:16:40.211Z', history: [], ...progress };
-async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], state, played = true }) {
+const minutesAgo = (m) => new Date(Date.now() - m * 6e4).toISOString();
+async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], state, items }) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'autolog-'));
   const keys = path.join(home, '.config/steph-tv-autolog'), stateFile = path.join(home, '.local/state/steph-tv-autolog/seen.json');
   fs.mkdirSync(keys, { recursive: true });
   for (const k of ['jellyfin.key', 'autolog.key']) fs.writeFileSync(path.join(keys, k), 'test\n', { mode: 0o600 });
   if (state) { fs.mkdirSync(path.dirname(stateFile), { recursive: true }); fs.writeFileSync(stateFile, JSON.stringify(state)); }
   const asked = [], sent = [];
-  const ended = new Date(Date.now() - 3600e3).toISOString();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     asked.push(url.pathname);
     const reply = (body, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (url.pathname === '/Users') return reply([{ Id: 'u', Name: 'Steph.wilc' }]);
     if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply({ Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
-    if (url.pathname === '/Items') return reply({ Items: played ? [ep('e5', 'sEY', 'Eternally Yours', 1, 5, ended)] : [] });
+    if (url.pathname === '/Items') return reply({ Items: items || [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
     if (url.pathname === '/main/shows.json') return reply(shows);
     if (url.pathname === '/main/tmdb-map.json') return reply(...map);
     if (url.pathname === '/progress') return reply(...progressReply);
@@ -170,8 +170,10 @@ test('the next run sends the episode and remembers it next to the old ones', asy
 });
 
 test('nothing new: her tracker is not downloaded and the memory is left alone', async () => {
-  const run = await wholeRun({ state: before, played: false });
-  assert.equal(run.code, 0);
-  assert.deepEqual(run.asked, ['/Users', '/Items']);
-  assert.deepEqual(run.after, before);
+  const handled = ep('e4', 'sEY', 'Eternally Yours', 1, 4, minutesAgo(120)), justEnded = ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(5));
+  const state = { ...before, seen: { ...before.seen, [playKey(handled)]: Date.now() } };
+  for (const items of [[], [handled], [justEnded], [handled, justEnded]]) {
+    const run = await wholeRun({ state, items });
+    assert.deepEqual([run.code, run.asked, run.sent, run.after], [0, ['/Users', '/Items'], [], state], `${items.length} items`);
+  }
 });
