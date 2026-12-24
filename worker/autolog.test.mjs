@@ -100,9 +100,10 @@ await test('a show she reset after watching stays reset', () => {
 });
 
 await test('bad plays are skipped, not thrown', () => {
-  const r = applyAutolog(doc(), [{ id: 194, season: 0, ep: 1, playedAt: 'x' }, null, { id: EY, season: 1, ep: 2.5, playedAt: '2026-11-20T00:00:00Z' }], bases);
+  const r = applyAutolog(doc(), [{ id: 194, season: 0, ep: 1, playedAt: 'x' }, null, { id: EY, season: 1, ep: 2.5, playedAt: '2026-11-20T00:00:00Z' },
+    { id: EY, season: 10000, ep: 1, playedAt: '2026-11-20T00:00:00Z' }, { id: EY, season: 1, ep: 100001, playedAt: '2026-11-20T00:00:00Z' }], bases);
   assert.equal(r.applied.length, 0);
-  assert.equal(r.skipped.length, 3);
+  assert.deepEqual(r.skipped.map((p) => p.reason), Array(5).fill('invalid'));
 });
 
 await test('the input record is not mutated', () => {

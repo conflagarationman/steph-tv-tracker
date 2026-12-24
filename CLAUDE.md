@@ -203,7 +203,7 @@ node tvlogic.test.mjs     # repo root (30): the on-hold rule and the monthly-pac
 node wrapped.test.mjs     # repo root (28)
 node scripts/westley.browser.mjs   # needs playwright; see the file's header
 node scripts/wrapped.browser.mjs   # needs playwright; every Wrapped card at 390/360/1280px
-cd worker && npm test     # worker/index.test.mjs + worker/merge.test.mjs
+cd worker && npm test     # merge, clean, index, autolog and auth tests
 ```
 No token or network needed for any of them.
 
