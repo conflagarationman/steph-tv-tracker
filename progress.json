@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T03:53:37.442Z",
+  "updatedAt": "2026-12-24T06:28:10.736Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -58,11 +58,11 @@
     },
     "63": {
       "season": 6,
-      "ep": 3,
-      "epsWatched": 53,
-      "lastWatched": "2026-12-20",
+      "ep": 4,
+      "epsWatched": 54,
+      "lastWatched": "2026-12-24",
       "dormant": false,
-      "updatedAt": "2026-12-21T04:22:05.144Z"
+      "updatedAt": "2026-12-24T06:28:08.948Z"
     },
     "86": {
       "ep": 1,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 63,
+      "title": "Only Murders in the Building",
+      "action": "watched",
+      "season": 6,
+      "ep": 4,
+      "at": "2026-12-24T06:28:08.947Z"
+    },
     {
       "id": 117,
       "title": "The Gilded Age",
