@@ -10,6 +10,7 @@ name: Jonny-only files
 
 on:
   pull_request_target:
+    types: [opened, synchronize]   # not "reopened": that would judge by who reopened it, not by who pushed
 
 permissions:
   contents: read
