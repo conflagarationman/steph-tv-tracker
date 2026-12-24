@@ -248,6 +248,10 @@ itself watched here. Two halves:
   episodes, maps each to a tracker show by TMDB id (`tmdb-map.json`, or a custom show's
   `tmdb.tmdbId`), waits 15 minutes after the episode ends, and POSTs to the Worker. Remembers
   handled plays in `~/.local/state/steph-tv-autolog/seen.json`. `--dry-run` shows what it would send.
+  Reads her progress through the Worker. If any download fails the run fails and remembers nothing, so
+  the next one retries; `job-watch.sh` on Beast reports a last run that failed.
+- Backups of `progress.json` are not in this repo: `~/steph-tv-tools/backup.sh` on Beast keeps one dated
+  copy a day in `~/backups/steph-tv-tracker`, which the nightly backup takes to the USB drive and the VM.
 - `POST /autolog` in the Worker (`worker/autolog.mjs`) decides, against the stored record: only
   shows she is watching, only forward, never if she changed the show after the episode ended, never
   an episode already in her history or one she undid. The override's `updatedAt` is the moment the
