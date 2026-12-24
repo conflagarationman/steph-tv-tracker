@@ -176,7 +176,7 @@ async function autologWithRetry(env, plays, bases, attempts = 4) {
 // never be the reason an episode doesn't save.
 async function overLimit(limiter, key) {
   if (!limiter) return false;
-  try { return !(await limiter.limit({ key })).success; } catch { return false; }
+  try { return (await limiter.limit({ key })).success === false; } catch { return false; }
 }
 const tooMany = (origin) => {
   const res = json({ error: 'too many requests, try again in a minute' }, 429, origin);

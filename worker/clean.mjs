@@ -29,8 +29,9 @@ const iso = (v) => isStr(v) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(
 const text = (max) => orNull((v) => isStr(v) && v.length <= max);
 const flag = (v) => typeof v === 'boolean';
 const id = (v) => Number.isSafeInteger(v) && v >= 0;
-// The label of a log row is looked up by name, and names every object already has aren't labels.
-const label = (v) => text(80)(v) && !(v in {});
+// Log labels and streaming names are looked up by name on the page; ones every object already has
+// ("constructor") would find something that isn't a label.
+const label = (max) => orNull((v) => text(max)(v) && !(v in {}));
 const episode = orNull((v) => isObj(v) && count(9999)(v.season ?? null) && count(1e5)(v.ep ?? null) && day(v.airDate ?? null));
 
 const SHOW = {
@@ -39,7 +40,7 @@ const SHOW = {
   lastWatched: day, start: day, queued: day,
   dormant: flag, custom: flag, __deleted: flag, updatedAt: iso, tmdb: orNull(isObj)
 };
-const ROW = { title: text(300), action: label, season: count(9999), ep: count(1e5), src: text(40) };
+const ROW = { title: text(300), action: label(80), season: count(9999), ep: count(1e5), src: text(40) };
 const TMDB = {
   tmdbId: orNull((v) => Number.isInteger(v) && v > 0),
   poster: orNull((v) => isStr(v) && /^\/[\w.-]+$/.test(v)),
@@ -48,7 +49,7 @@ const TMDB = {
   meta: orNull(isObj)
 };
 const META = { status: text(80), lastAired: episode, nextAir: episode, watch: orNull(isObj) };
-const WATCH = { on: orNull((v) => Array.isArray(v) && v.every((n) => isStr(n) && n.length <= 120)), link: orNull((v) => isStr(v) && /^https:\/\//.test(v)) };
+const WATCH = { on: orNull((v) => Array.isArray(v) && v.every((n) => n !== null && label(120)(n))), link: orNull((v) => isStr(v) && /^https:\/\//.test(v)) };
 
 // Copy of `obj` where a field that breaks its rule takes the stored value `was` has for it, if that
 // one is good, and is left out otherwise. Without this, a bad value on a newer record would win the
@@ -79,7 +80,12 @@ function cleanShow(show, was) {
 }
 
 const cleanShows = (map, was) => Object.fromEntries(Object.entries(isObj(map) ? map : {})
-  .filter(([k, v]) => ID.test(k) && isObj(v)).map(([k, v]) => [k, cleanShow(v, isObj(was) ? was[k] : null)]));
+  // A removal mark that isn't true or false can't be read either way, so that record is not used.
+  .filter(([k, v]) => ID.test(k) && isObj(v) && flag(v.__deleted ?? false)).map(([k, v]) => {
+    const show = cleanShow(v, isObj(was) ? was[k] : null);
+    if (Object.hasOwn(show, 'id') && show.id !== Number(k)) show.id = Number(k);   // never another show's
+    return [k, show];
+  }));
 const list = (v) => (Array.isArray(v) ? v : []);
 
 // `stored` is the copy the document is about to be merged into.
@@ -91,7 +97,7 @@ export function cleanDoc(doc, stored = {}) {
     for (const [k, v] of Object.entries(out.customShows)) {
       if (v.__deleted) continue;
       if (!v.t) delete out.customShows[k];              // no title here or in the store: nothing to show
-      else if (v.id !== Number(k)) v.id = Number(k);    // stored under its own id, so a lost one is the key
+      else v.id = Number(k);                            // stored under its own id, so a lost one is the key
     }
   }
   if ('history' in out) out.history = list(out.history).filter((h) => isObj(h) && (typeof h.id === 'number' || isStr(h.id)) && ID.test(h.id) && iso(h.at))
