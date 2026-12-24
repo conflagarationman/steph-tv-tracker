@@ -28,7 +28,8 @@ and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `sea
    copy with made-up progress (`scripts/safety.browser.mjs` shows how). Never on the live site: it is her data.
 2. Fix it on a branch, with a test that fails without the fix. Run everything under "Tests".
 3. Show her a before and after picture at phone size (390 px wide), made with the made-up progress.
-4. Open a pull request and wait for **Tests** to turn green. Red means it doesn't ship, however small it looks.
+4. Open a pull request and wait until both checks on its newest commit are green: **tests** and
+   **jonny-only-files**. Red, missing or still running means it doesn't ship, however small it looks.
 5. Ask: "Want me to put it on your page?" Merge only on her yes, with a normal merge. Tell her it shows up within
    about 10 minutes, after she closes and reopens the page.
 6. **"Undo it"** means: revert that merge in a new pull request, the same way. Her watched episodes are kept
@@ -39,6 +40,8 @@ and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `sea
 - `worker/` and `family-auth.js`: saving and Face ID. The Worker doesn't go live from this repo, so a change here
   would do nothing or make the two halves disagree. `family-auth.js` and `worker/auth.mjs` must also stay
   identical to the copies in game-tracker, or every family page stops updating.
+- `tmdb.mjs` and `scripts/check-new-seasons.mjs`: the Worker uses the first, and the nightly job that can write to
+  `main` runs both.
 - `shows.json`, `.github/`, and the Jellyfin auto-log files in `scripts/`.
 - The `data` branch: that's everything she has marked. Never push to it, reset it or delete it. No check can stop
   this one, so it's on you.
