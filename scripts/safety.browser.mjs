@@ -133,6 +133,20 @@ await test("two locked tabs taking turns: every tap is kept, and both show them"
   eq(errors, []); await ctx.close();
 });
 
+await test("a tab that slept through another tab's taps catches up as it wakes, before she can tap an old episode", async () => {
+  const { page, errors, ctx, second } = await open(REAL);
+  const other = await second();
+  const shown = p => p.evaluate(() => JSON.stringify(liveShows().filter(g => isLive(overrides[g.id])).map(g => [g.id, g.season, g.ep])));
+  await other.evaluate(() => { window.joinOtherTab = (real => () => window.asleep ? false : real())(joinOtherTab); window.asleep = true; });
+  await page.click("#tn-big"); await page.waitForTimeout(1800);
+  eq(await shown(other), "[]", "the test's sleeping tab was awake");
+  await other.evaluate(() => { window.asleep = false; document.dispatchEvent(new Event("visibilitychange")); });
+  eq(await shown(other), await shown(page));
+  await other.waitForTimeout(1900);
+  eq(await status(other), "View only: changes stay on this device until it is unlocked");
+  eq(errors, []); await ctx.close();
+});
+
 await test("an unlocked device saves exactly as before", async () => {
   const { page, errors, posts, ctx } = await open(REAL, { unlocked: true });
   const first = posts.length;
