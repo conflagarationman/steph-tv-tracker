@@ -132,19 +132,21 @@ async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMa
     if (url.pathname === '/Items') return reply({ Items: items || [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
     if (url.pathname === '/main/shows.json') return reply(shows);
     if (url.pathname === '/main/tmdb-map.json') return reply(...map);
-    if (url.pathname === '/progress') return reply(...progressReply);
+    if (url.pathname === '/progress') return req.method === 'GET' && req.headers['x-sync-key'] ? reply(...progressReply) : reply({ error: 'bad key' }, 401);
     if (url.pathname === '/autolog') { let b = ''; req.on('data', (c) => { b += c; }); return req.on('end', () => { sent.push(JSON.parse(b)); reply({ applied: [], skipped: [] }); }); }
     reply({}, 404);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const child = spawn(process.execPath, [fileURLToPath(new URL('./scripts/jellyfin-autolog.mjs', import.meta.url))],
-    { env: { HOME: home, PATH: process.env.PATH, JELLYFIN_URL: base, TRACKER_RAW: base, AUTOLOG_URL: `${base}/autolog` } });
-  const code = await new Promise((r) => child.on('close', r));
-  server.close();
-  const after = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : null;
-  fs.rmSync(home, { recursive: true });
-  return { code, asked, sent, after };
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const child = spawn(process.execPath, [fileURLToPath(new URL('./scripts/jellyfin-autolog.mjs', import.meta.url))],
+      { env: { HOME: home, PATH: process.env.PATH, JELLYFIN_URL: base, TRACKER_RAW: base, AUTOLOG_URL: `${base}/autolog` } });
+    const code = await new Promise((ok, no) => child.on('close', ok).on('error', no));
+    return { code, asked, sent, after: fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : null };
+  } finally {
+    server.close();
+    fs.rmSync(home, { recursive: true });
+  }
 }
 
 const before = { since: '2026-11-08T00:00:00.000Z', seen: { 'old@x': Date.now() }, lastRun: '2026-12-08T00:00:00.000Z' };
@@ -154,7 +156,7 @@ test('anything missing or broken ends the run and leaves its memory exactly as i
   for (const bad of [
     { progress: [{ error: 'down' }, 502] }, { progress: [{ error: 'busy' }, 429] }, { progress: [{}, 200] }, { progress: [null, 200] },
     { progress: [empty, 200] }, { progress: [{ ...stored, customShows: null }, 200] }, { progress: [{ ...stored, customShows: [] }, 200] }, { progress: [{ ...stored, overrides: null }, 200] },
-    { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }
+    { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
   ]) {
     const run = await wholeRun({ ...bad, state: before });
     assert.deepEqual([run.code, run.sent, run.after], [1, [], before], JSON.stringify(bad));

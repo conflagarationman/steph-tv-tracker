@@ -176,7 +176,7 @@ async function main() {
   ]);
   // The Worker answers with an empty record, without updatedAt, if the stored file is missing.
   const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-  if (!Array.isArray(shows) || !shows.length || !isMap(tmdbMap) || !isMap(progress) || !progress.updatedAt || !isMap(progress.overrides) || !isMap(progress.customShows)) {
+  if (!Array.isArray(shows) || !shows.length || !isMap(tmdbMap) || !Object.values(tmdbMap).some((m) => m && m.tmdbId) || !isMap(progress) || !progress.updatedAt || !isMap(progress.overrides) || !isMap(progress.customShows)) {
     throw new Error('the tracker data came back incomplete');
   }
   const index = trackerIndex({ shows, tmdbMap, progress });
