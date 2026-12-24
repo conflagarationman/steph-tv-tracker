@@ -668,19 +668,23 @@ let lastLocalEdit=0,syncPending=false;
 // titles (they are fetched again when she opens a show) and try once more.
 // If that fails too, the page must not say the change is safe on this device (setSyncState).
 let onDevice=true;
-let lastStored=null;   // what this tab last wrote or picked up, to notice when another tab has written
+// What this tab last wrote or picked up, to notice when another tab has written, and how often one has.
+let lastStored=(()=>{ try{ return localStorage.getItem(PROGRESS_KEY); }catch(e){ return null; } })(), joins=0;
 function storeProgress(){
   const put=()=>{ const doc=JSON.stringify(progress); localStorage.setItem(PROGRESS_KEY,doc); lastStored=doc; };
   onDevice=true;
   try{ put(); }catch(e){ try{ localStorage.removeItem('tvtracker-ep-titles'); put(); }catch(e2){ onDevice=false; } }
 }
 // Two copies on this device put together, by the Worker's rules (worker/merge.mjs): the newer record
-// of each show wins, and every log row and removal is kept. On a tie, this tab's own (`mine`) wins.
+// of each show wins (on a tie, the one that isn't a removal), and every log row and removal is kept,
+// except that an automatic Jellyfin row gives way to her own tap on the same episode.
 function joinCopies(mine,other){
-  const at=v=>Date.parse(v.updatedAt)||0, both=k=>[...new Set([...(other[k]||[]),...(mine[k]||[])])];
-  const newest=(a,b)=>{ const out={...b}; for(const id in a) if(!out[id]||at(a[id])>=at(out[id])) out[id]=a[id]; return out; };
+  const at=v=>Date.parse(v?.updatedAt)||0, both=k=>[...new Set([...(other[k]||[]),...(mine[k]||[])])];
+  const newest=(a,b)=>{ const out={...b}; for(const id in a){ const lead=out[id]?at(a[id])-at(out[id]):1; if(lead>0||(lead===0&&!a[id]?.__deleted)) out[id]=a[id]; } return out; };
   const removed=both('historyRemoved'), gone=new Set(removed), rows=new Map();
   for(const h of [...(other.history||[]),...(mine.history||[])]) if(!gone.has(histKey(h))) rows.set(histKey(h),h);
+  const epKey=h=>`${h.id}:${h.season}:${h.ep}`, tapped=new Set([...rows.values()].filter(h=>h.action==='watched'&&!h.src).map(epKey));
+  for(const [k,h] of rows) if(h.src==='jellyfin'&&tapped.has(epKey(h))) rows.delete(k);
   return {...other,...mine,overrides:newest(mine.overrides,other.overrides),customShows:newest(mine.customShows,other.customShows),
     dismissed:both('dismissed'),historyRemoved:removed,
     history:[...rows.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,HISTORY_CAP)};
@@ -691,7 +695,7 @@ function joinOtherTab(){
   let doc=null;
   try{ doc=localStorage.getItem(PROGRESS_KEY); }catch(e){}
   if(!doc||doc===lastStored) return false;
-  lastStored=doc;
+  lastStored=doc; joins++;
   progress=joinCopies(progress,loadProgress());
   overrides=progress.overrides;
   return true;
@@ -1257,7 +1261,7 @@ const FREE_ADS_RE=/\s+free\s+with\s+ads$/i;
 
 // Applied after the suffixes above are stripped, so "Peacock Premium Plus Amazon Channel"
 // also lands on "Peacock". Keys are lowercase.
-const SERVICE_ALIAS={
+const SERVICE_ALIAS={__proto__:null,
   'amazon prime video':'Prime Video','amazon video':'Prime Video',
   'disney plus':'Disney+',
   'apple tv':'Apple TV+','apple tv plus':'Apple TV+',
@@ -2039,26 +2043,28 @@ function hasUnsaved(mine,doc){
     ||(mine.history||[]).some(h=>!h.src&&Date.parse(h.at)>since&&!rows.has(histKey(h))&&!gone.has(histKey(h)))
     ||(mine.historyRemoved||[]).some(k=>rows.has(k));
 }
-function showJoined(){ hydrateCustomTmdbData(); renderKeepingPosition(); }
-window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&SH.length&&joinOtherTab()) showJoined(); });
+function showJoined(){ if(SH.length){ hydrateCustomTmdbData(); renderKeepingPosition(); } }
+window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&joinOtherTab()) showJoined(); });
 let pulls=0;   // counts reads and saves, so an answer that a later one has overtaken is ignored
 async function pullOnly(){
   if(!SYNC.url) return;
-  const turn=++pulls;
+  if(joinOtherTab()) showJoined();
+  const turn=++pulls, seen=joins;
   const fromStore=()=>{ try{ return localStorage.getItem(VIEW_COPY_KEY)==='1'||!localStorage.getItem(PROGRESS_KEY); }catch(e){ return false; } };
   try{
     const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
     if(!res.ok) throw new Error('read '+res.status);
     const doc=await res.json();
     if(turn!==pulls) return;
-    const joined=joinOtherTab();
+    if(joinOtherTab()) showJoined();
+    if(seen!==joins) return pullOnly();   // another tab wrote since the question was asked: ask again
     // syncPending: a tap in this tab that hasn't been backed up.
     const unsaved=syncPending||(!fromStore()&&hasUnsaved(progress,doc));
     if(!unsaved){
       // "Got it" on a banner is kept either way: it is not worth a warning, or worth losing.
       adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[])])]});   // re-renders
       try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
-    }else if(joined) showJoined();
+    }
     setSyncState(unsaved?'viewonly':'');
   }catch(e){
     console.warn('read failed',e);
@@ -2077,7 +2083,7 @@ async function pushSync(background=false){
   pulls++;
   joinOtherTab();
   // A response that predates another tap, here or in another tab, can't replace or acknowledge that edit.
-  const requestEditTime=lastLocalEdit;
+  const requestEditTime=lastLocalEdit, seen=joins;
   try{
     const body=JSON.stringify(progress);
     const res=await fetch(SYNC.url,{
@@ -2090,7 +2096,8 @@ async function pushSync(background=false){
     if(res.status===401||res.status===403){ FamilyAuth.locked(); syncing=false; return pullOnly(); }
     if(!res.ok) throw new Error('sync '+res.status);
     const merged=await res.json();
-    if(joinOtherTab()||lastLocalEdit!==requestEditTime){ syncAgain=true; return; }
+    joinOtherTab();
+    if(seen!==joins||lastLocalEdit!==requestEditTime){ syncAgain=true; return; }
     adoptProgress(merged);
     // Returning during the save can queue a retry that is no longer needed.
     if(syncPending) syncAgain=false;
