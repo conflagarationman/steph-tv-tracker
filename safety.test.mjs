@@ -79,21 +79,28 @@ test('a device with no room at all never claims the change is safe on it', () =>
   assert.equal(label(roomy, 'offline'), 'Saved on this device, will back up when online');
 });
 
-// A locked device: no POST, only a read of the stored copy. `onDisk` is what another tab saved.
+// A locked device: no POST, only a read of the stored copy. `local` is what this tab holds, `onDisk`
+// what is on the device when the read comes back (another tab may have written it).
+const syncCode = between('const PROGRESS_KEY=', 'let progress=') + between('let lastLocalEdit=', '// The id is written into buttons') +
+  between('const HISTORY_CAP=', '// Returns the entry') + between('const histKey=', 'function loadHistory') + between("const VIEW_COPY_KEY='tv_view_copy';", 'async function pushSync');
+function tab(local, localStorage, more = {}) {
+  const out = { adopted: null, state: null, drawn: 0 };
+  const ctx = run(syncCode, {
+    SYNC: { url: '/progress', key: 'k' }, progress: local, overrides: local.overrides, localStorage, SH: [1],
+    window: { addEventListener(name, fn) { out[name] = fn; } }, FamilyAuth: { canWrite: () => false }, queueSync() {},
+    hydrateCustomTmdbData() {}, renderKeepingPosition() { out.drawn++; },
+    adoptProgress: d => { out.adopted = JSON.parse(JSON.stringify(d)); }, setSyncState: s => { out.state = s; }, ...more
+  });
+  return { ctx, out };
+}
 async function locked(local, stored, { pending = false, fail = false, fromStore = false, onDisk = local } = {}) {
   const localStorage = store(1e6);
   if (fromStore) localStorage.setItem('tv_view_copy', '1');
-  if (onDisk) localStorage.setItem('p', JSON.stringify(onDisk));
-  const out = { adopted: null, state: null };
-  const window = { addEventListener() {} };
-  const ctx = run(between('const histKey=', 'function loadHistory') + between("const VIEW_COPY_KEY='tv_view_copy';", 'async function pushSync'), {
-    SYNC: { url: '/progress', key: 'k' }, HISTORY_CAP: 2000, PROGRESS_KEY: 'p', progress: local, overrides: local.overrides, loadProgress: () => onDisk || doc({}), syncPending: pending, localStorage, window, renderKeepingPosition() {},
-    adoptProgress: d => { out.adopted = JSON.parse(JSON.stringify(d)); }, setSyncState: s => { out.state = s; },
-    fetch: async () => { if (fail) throw new Error('offline'); return { ok: true, json: async () => stored }; }
-  });
+  if (onDisk) localStorage.setItem('tvtracker-progress', JSON.stringify(onDisk));
+  const { ctx, out } = tab(local, localStorage, { fetch: async () => { if (fail) throw new Error('offline'); return { ok: true, json: async () => stored }; } });
+  if (pending) vm.runInContext('syncPending=true', ctx);
   await ctx.pullOnly();
-  if (ctx.progress !== local) out.tookFromDisk = ctx.progress.overrides === ctx.overrides && ctx.progress === onDisk;
-  return out;
+  return { adopted: out.adopted, state: out.state };
 }
 const doc = (overrides, more = {}) => ({ overrides, customShows: {}, history: [], dismissed: [], historyRemoved: [], ...more });
 const row = (id, at, more = {}) => ({ id, at, action: 'watched', ...more });
@@ -122,10 +129,61 @@ test('locked: a dismissed banner is kept without counting as unsaved', async () 
 });
 
 test('locked: a tap saved by another open tab is seen and not overwritten', async () => {
-  const same = doc({ 3: { ep: 9, updatedAt: T1 } });
-  assert.deepEqual(await locked(same, same, { onDisk: doc({ 3: { ep: 10, updatedAt: T2 } }) }), { ...kept, tookFromDisk: true });
-  assert.deepEqual(await locked(same, same, { pending: true, onDisk: doc({ 3: { ep: 10, updatedAt: T2 } }) }), kept, 'a tap here is not thrown away for one there');
+  const same = doc({ 3: { ep: 9, updatedAt: T1 } }), other = doc({ 3: { ep: 10, updatedAt: T2 } });
+  assert.deepEqual(await locked(same, same, { onDisk: other }), kept);
+  assert.deepEqual(await locked(same, same, { onDisk: other, pending: true }), kept);
   assert.deepEqual((await locked(same, same, { onDisk: { ...same, dismissed: ['1:2:3'] } })).adopted.dismissed, ['1:2:3']);
+});
+
+test('two tabs taking turns on a locked device, one of them asleep: every tap is kept', () => {
+  const localStorage = store(1e6), start = JSON.stringify(doc({}));
+  const a = tab(JSON.parse(start), localStorage), b = tab(JSON.parse(start), localStorage);
+  const tap = ({ ctx }, id, ep, day) => {
+    const at = `2026-12-${day}T10:00:00.000Z`;
+    ctx.progress.history = [row(id, at), ...ctx.progress.history];
+    ctx.overrides[id] = { ep, updatedAt: at };
+    ctx.saveProgress();
+  };
+  // No storage events here: a phone doesn't deliver them to a tab in the background.
+  tap(a, 3, 1, 10); tap(b, 4, 1, 11); tap(a, 3, 2, 12); tap(b, 3, 3, 13); tap(a, 5, 1, 14);
+  const disk = JSON.parse(localStorage.getItem('tvtracker-progress'));
+  assert.deepEqual(Object.fromEntries(Object.entries(disk.overrides).map(([id, v]) => [id, v.ep])), { 3: 3, 4: 1, 5: 1 });
+  assert.deepEqual(disk.history.map((h) => h.id), [5, 3, 3, 4, 3]);
+  // An undo in one tab is not brought back by the other one's copy.
+  const undone = `5@2026-12-14T10:00:00.000Z`;
+  b.out.storage({ key: 'tvtracker-progress' });
+  assert.equal(b.out.drawn, 1);
+  a.ctx.progress.historyRemoved = [undone]; a.ctx.progress.history = a.ctx.progress.history.filter((h) => h.id !== 5);
+  a.ctx.overrides[5] = { __deleted: true, updatedAt: '2026-12-15T10:00:00.000Z' };
+  a.ctx.saveProgress(); tap(b, 4, 2, 16);
+  const last = JSON.parse(localStorage.getItem('tvtracker-progress'));
+  assert.deepEqual([last.overrides[5].__deleted, last.history.map((h) => h.id)], [true, [4, 3, 3, 4, 3]]);
+});
+
+test('two copies on one device are joined by the same rules the Worker uses', () => {
+  const { ctx } = tab(doc({}), store(1e6));
+  const plain = (d) => { const { updatedAt, version, ...rest } = JSON.parse(JSON.stringify(d)); return { ...rest, dismissed: rest.dismissed.sort(), historyRemoved: rest.historyRemoved.sort() }; };
+  const shows = [{}, { 3: { ep: 1, updatedAt: T1 } }, { 3: { ep: 2, updatedAt: T2 } }, { 3: { __deleted: true, updatedAt: '2026-12-01T12:00:00.000Z' } }];
+  const logs = [{}, { history: [row(3, T1)], dismissed: ['1:1:1'] }, { history: [row(3, T2), row(3, T1)] }, { historyRemoved: [`3@${T1}`] }];
+  const all = shows.flatMap((o) => shows.flatMap((c) => logs.map((l) => doc(o, { customShows: c, ...l }))));
+  for (const x of all) for (const y of all) assert.deepEqual(plain(ctx.joinCopies(x, y)), plain(merge(x, y)), JSON.stringify([x, y]));
+});
+
+test('one tab alone: a save never reads its own copy back in', () => {
+  const localStorage = store(1e6), only = tab(doc({}), localStorage);
+  only.ctx.overrides[3] = { ep: 1, updatedAt: T2 }; only.ctx.saveProgress();
+  const held = only.ctx.progress;
+  only.ctx.overrides[3] = { ep: 0, updatedAt: T1 }; only.ctx.saveProgress();
+  assert.equal(only.ctx.progress, held);
+  assert.equal(JSON.parse(localStorage.getItem('tvtracker-progress')).overrides[3].ep, 0);
+});
+
+test('locked: an answer overtaken by a later read is ignored', async () => {
+  const answers = [], old = doc({ 3: { ep: 1, updatedAt: T1 } }), now = doc({ 3: { ep: 2, updatedAt: T2 } });
+  const { ctx, out } = tab(doc({}), store(1e6), { fetch: () => new Promise((ok) => answers.push((d) => ok({ ok: true, json: async () => d }))) });
+  const first = ctx.pullOnly(), second = ctx.pullOnly();
+  answers[1](now); await second; answers[0](old); await first;
+  assert.equal(out.adopted.overrides[3].ep, 2);
 });
 
 test('locked: with a full log, a missing recent row still counts and one that aged out does not', async () => {
@@ -164,8 +222,6 @@ test('locked: whenever it takes the stored copy, merging its own first would hav
   let took = 0, refused = 0;
   for (let a = 0; a < 125; a++) for (let b = 0; b < 125; b++) {
     const [i, j] = [a, b].map((n) => [n % 5, Math.floor(n / 5) % 5, Math.floor(n / 25)]);
-    // Two different changes to one show in the same millisecond can't happen, so skip those.
-    if ([0, 1].some((k) => i[k] !== j[k] && shows[i[k]] && shows[j[k]] && shows[i[k]].updatedAt === shows[j[k]].updatedAt)) continue;
     const mine = make(...i), stored = make(...j);
     const out = await locked(mine, stored);
     if (!out.adopted) { refused++; continue; }
