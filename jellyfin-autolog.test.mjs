@@ -128,8 +128,8 @@ async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMa
     asked.push(url.pathname);
     const reply = (body, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (url.pathname === '/Users') return reply([{ Id: 'u', Name: 'Steph.wilc' }]);
-    if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply({ Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
-    if (url.pathname === '/Items') return reply(items === 'broken' ? { error: 'busy' } : { Items: items || [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
+    if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply(items === 'no series' ? { error: 'busy' } : { Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
+    if (url.pathname === '/Items') return reply(items === 'broken' ? { error: 'busy' } : { Items: Array.isArray(items) ? items : [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
     if (url.pathname === '/main/shows.json') return reply(...showsReply);
     if (url.pathname === '/main/tmdb-map.json') return reply(...map);
     if (url.pathname === '/progress') return req.method === 'GET' && req.headers['x-sync-key'] ? reply(...progressReply) : reply({ error: 'bad key' }, 401);
@@ -156,7 +156,7 @@ test('anything missing or broken ends the run and leaves its memory exactly as i
   for (const bad of [
     { progress: [{ error: 'down' }, 502] }, { progress: [{ error: 'busy' }, 429] }, { progress: [{}, 200] }, { progress: [null, 200] },
     { progress: [empty, 200] }, { progress: [{ ...stored, customShows: null }, 200] }, { progress: [{ ...stored, customShows: [] }, 200] }, { progress: [{ ...stored, overrides: null }, 200] },
-    { items: 'broken' }, { shows: [[], 200] }, { shows: [{}, 200] }, { shows: [null, 503] }, { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
+    { items: 'broken' }, { items: 'no series' }, { shows: [[], 200] }, { shows: [{}, 200] }, { shows: [null, 503] }, { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
   ]) {
     const run = await wholeRun({ ...bad, state: before });
     assert.deepEqual([run.code, run.sent, run.after], [1, [], before], JSON.stringify(bad));
