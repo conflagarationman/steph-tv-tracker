@@ -26,7 +26,8 @@ sees it.
   Unknown fields pass through.
 - A save that changes nothing is answered without a commit. Opening the page sends her copy
   every time, and before 2026-12-23 that was 71% of all commits here.
-- Only a device unlocked with Face ID may write (`auth.mjs`). Reading needs no sign-in.
+- Only a device unlocked with Face ID may write (`auth.mjs`), and the Jellyfin auto-log with its own
+  key (`POST /autolog`). Reading needs no sign-in.
 - Rate limits (`[[ratelimits]]` in `wrangler.toml`): 60 requests a minute per visitor, and 40
   reads of the stored copy a minute in total, because a read can spend the GitHub token's hourly
   allowance. Over the limit gets a 429. Her saves have their own count. The counts are per

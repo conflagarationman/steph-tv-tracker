@@ -149,9 +149,19 @@ test('ids are stored as numbers, which is how the page compares them', () => {
   assert.deepEqual([out.customShows[77].id, out.history[0].id], [77, 3]);
 });
 
+test('a record can not point at another show, and a broken removal mark never wipes one', () => {
+  const stored = { overrides: { 3: { ep: 5, updatedAt: T1 }, 4: { id: 4, ep: 2, updatedAt: T1 } } };
+  const out = cleanDoc({ overrides: { 3: { __deleted: 'yes', updatedAt: '2026-12-22T00:00:00.000Z' }, 4: { id: 9, ep: 3, updatedAt: T1 } } }, stored);
+  assert.deepEqual(out.overrides, { 4: { id: 4, ep: 3, updatedAt: T1 } });
+  assert.equal(merge(out, stored).overrides[3].ep, 5);
+});
+
 test('a log label that every object already has a value for is dropped', () => {
   const rows = ['__proto__', 'constructor', 'toString', 'added, up next'].map((action) => ({ id: 3, at: T1, action }));
   assert.deepEqual(cleanDoc({ history: rows }).history.map((h) => h.action), [undefined, undefined, undefined, 'added, up next']);
+  const watch = (on) => ({ customShows: { 77: { id: 77, t: 'X', tmdb: { meta: { watch: { on } } } } } });
+  assert.equal('on' in cleanDoc(watch(['constructor'])).customShows[77].tmdb.meta.watch, false);
+  assert.deepEqual(cleanDoc(watch(['Netflix'])).customShows[77].tmdb.meta.watch.on, ['Netflix']);
 });
 
 test('dismissed and historyRemoved keep only their own key shapes', () => {

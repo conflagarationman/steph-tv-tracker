@@ -301,6 +301,7 @@ await test('a missing or broken limiter lets requests through', async () => {
   const broken = { limit: async () => { throw new Error('down'); } };
   assert.equal((await call({})).status, 200);
   assert.equal((await call({ PER_VISITOR: broken, ALL_READS: broken })).status, 200);
+  assert.equal((await call({ PER_VISITOR: { limit: async () => ({}) } })).status, 200);
 });
 
 await test('progress is written to the data branch, never main', async () => {
