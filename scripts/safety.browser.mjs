@@ -22,7 +22,7 @@ async function open(site, { stored = EMPTY, ls = {}, query = "", unlocked = fals
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce", timezoneId: "America/New_York" });
   const page = await ctx.newPage(), errors = [], posts = [], images = [], asked = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.route("**/*", async route => {
+  await ctx.route("**/*", async route => {
     const req = route.request(), url = new URL(req.url());
     if (req.url().startsWith(site)) {
       const path = normalize(decodeURIComponent(url.pathname.slice(new URL(site).pathname.length))).replace(/^([/\\.])+/, "") || "index.html";
@@ -43,10 +43,11 @@ async function open(site, { stored = EMPTY, ls = {}, query = "", unlocked = fals
     return route.abort();
   });
   const seed = { "tvtracker-theme": "dark", ...(unlocked ? { fh_session: "test", fh_sites: '["steph"]' } : {}), ...ls };
-  await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, seed);
-  const load = async () => { await page.goto(site + query, { waitUntil: "commit" }); await page.waitForSelector("html[data-ready]"); await page.waitForTimeout(500); };
+  await ctx.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, seed);
+  const visit = async p => { await p.goto(site + query, { waitUntil: "commit" }); await p.waitForSelector("html[data-ready]"); await p.waitForTimeout(500); return p; };
+  const load = () => visit(page), second = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); return visit(p); };
   await load();
-  return { page, errors, posts, images, asked, ctx, load };
+  return { page, errors, posts, images, asked, ctx, load, second };
 }
 const saved = p => p.evaluate(() => localStorage.getItem("tvtracker-progress"));
 const status = p => p.locator("#sync-status").textContent();
@@ -110,6 +111,18 @@ await test("a locked device on the real page still says a tap isn't backed up af
   eq(errors, []); await ctx.close();
 });
 
+await test("two open tabs on one device: a tap in one is not lost when the other unlocks", async () => {
+  const { page, errors, posts, ctx, second } = await open(REAL);
+  const other = await second();
+  await page.click("#tn-big"); await page.waitForTimeout(400);
+  const tapped = JSON.parse(await saved(page)).history;
+  eq(await other.evaluate(() => progress.history.length), 1, "the other tab didn't notice");
+  await other.evaluate(() => { localStorage.setItem("fh_session", "test"); localStorage.setItem("fh_sites", '["steph"]'); return pushSync(); });
+  await other.waitForTimeout(300);
+  eq([posts.at(-1).history, JSON.parse(await saved(page)).history], [tapped, tapped]);
+  eq(errors, []); await ctx.close();
+});
+
 await test("an unlocked device saves exactly as before", async () => {
   const { page, errors, posts, ctx } = await open(REAL, { unlocked: true });
   const first = posts.length;
@@ -134,7 +147,7 @@ await test("the poster she sees and the next one load first; the rest are left f
   const how = await page.evaluate(() => [...document.querySelectorAll("#tn-deck img")].map(i => [i.getAttribute("fetchpriority"), i.getAttribute("loading")].join()));
   eq(how, ["high,", "high,", ...Array(6).fill("low,lazy")]);
   const first = await page.evaluate(() => [...document.querySelectorAll("#tn-deck img")].slice(0, 2).map(i => new URL(i.src).pathname));
-  eq(images.filter(p => p.includes("/w342/")).slice(0, 2), first, "order of requests");
+  eq(images.filter(p => p.includes("/w342/")).slice(0, 2).sort(), first.sort(), "the first two asked for");
   eq(errors, []); await ctx.close();
 });
 

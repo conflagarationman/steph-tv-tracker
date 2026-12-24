@@ -2006,12 +2006,22 @@ function hasUnsaved(mine,doc){
     if(!other) return !v.__deleted;
     return (Date.parse(v.updatedAt)||0)>(Date.parse(other.updatedAt)||0);
   });
-  const rows=new Set((doc.history||[]).map(histKey)), gone=new Set(doc.historyRemoved||[]);
+  const log=doc.history||[], rows=new Set(log.map(histKey)), gone=new Set(doc.historyRemoved||[]);
+  // A full log has dropped its oldest rows, so ones older than its last row aren't missing.
+  const since=log.length>=HISTORY_CAP?Date.parse(log[log.length-1].at):0;
   return newer(mine.overrides,doc.overrides)||newer(mine.customShows,doc.customShows)
-    // Not her rows: Jellyfin's give way to a tap (src), and past the cap the oldest ones drop off.
-    ||(rows.size<HISTORY_CAP&&(mine.history||[]).some(h=>!h.src&&!rows.has(histKey(h))&&!gone.has(histKey(h))))
+    // Rows Jellyfin logged (src) are not hers to save: they give way to a tap.
+    ||(mine.history||[]).some(h=>!h.src&&Date.parse(h.at)>since&&!rows.has(histKey(h))&&!gone.has(histKey(h)))
     ||(mine.historyRemoved||[]).some(k=>rows.has(k));
 }
+// Another open tab saved something on this device: carry on from that, unless this tab holds a tap of
+// its own that isn't backed up. Without this, the older tab would later save its old copy over it.
+function takeFromDisk(){
+  progress=loadProgress();
+  overrides=progress.overrides;
+  renderKeepingPosition();
+}
+window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&e.newValue&&!syncPending&&SH.length) takeFromDisk(); });
 async function pullOnly(){
   if(!SYNC.url) return;
   const fromStore=()=>{ try{ return localStorage.getItem(VIEW_COPY_KEY)==='1'||!localStorage.getItem(PROGRESS_KEY); }catch(e){ return false; } };
@@ -2019,14 +2029,15 @@ async function pullOnly(){
     const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
     if(!res.ok) throw new Error('read '+res.status);
     const doc=await res.json();
-    // Another open tab may have saved a tap on this device since this one loaded, so look at what is
-    // stored as well as at what this tab holds. syncPending: a tap in this tab that hasn't been backed up.
-    const unsaved=syncPending||(!fromStore()&&(hasUnsaved(progress,doc)||hasUnsaved(loadProgress(),doc)));
+    // Look at what is stored on the device as well as at what this tab holds: another tab may have
+    // saved a tap. syncPending: a tap in this tab that hasn't been backed up.
+    const disk=loadProgress(), here=syncPending||(!fromStore()&&hasUnsaved(progress,doc)), there=!fromStore()&&hasUnsaved(disk,doc);
+    const unsaved=here||there;
     if(!unsaved){
       // "Got it" on a banner is kept either way: it is not worth a warning, or worth losing.
-      adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[])])]});   // re-renders
+      adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[]),...(disk.dismissed||[])])]});   // re-renders
       try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
-    }
+    }else if(!here) takeFromDisk();
     setSyncState(unsaved?'viewonly':'');
   }catch(e){
     console.warn('read failed',e);
