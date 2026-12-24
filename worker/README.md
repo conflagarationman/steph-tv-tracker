@@ -22,14 +22,17 @@ sees it.
 - The merge is **union-biased** — where two devices disagree unresolvably, data survives.
   Deletes leave a `{__deleted:true}` tombstone so they don't get resurrected by a merge.
 - What a device sends is checked first (`clean.mjs`): a value that isn't what its field is for
-  is dropped, so nothing but numbers can end up in a number field. Unknown fields pass through.
+  is replaced by the stored one (or dropped), so only numbers can end up in a number field.
+  Unknown fields pass through.
 - A save that changes nothing is answered without a commit. Opening the page sends her copy
   every time, and before 2026-12-23 that was 71% of all commits here.
 - Only a device unlocked with Face ID may write (`auth.mjs`). Reading needs no sign-in.
 - Rate limits (`[[ratelimits]]` in `wrangler.toml`): 60 requests a minute per visitor, and 40
-  reads of the stored copy a minute in total, because each one spends the GitHub token's hourly
-  allowance. Over the limit gets a 429. Her saves are not counted in the shared one. The counts
-  are per Cloudflare location and approximate; a missing limiter lets everything through.
+  reads of the stored copy a minute in total, because a read can spend the GitHub token's hourly
+  allowance. Over the limit gets a 429. Her saves have their own count. The counts are per
+  Cloudflare location and approximate; a missing limiter lets everything through.
+- GitHub is asked for the stored copy every time, with the ETag of the last one: an unchanged copy
+  comes back as a 304, which doesn't count against that allowance.
 - Progress is committed to the **`data` branch, not `main`**. A commit to `main` would
   trigger a GitHub Pages rebuild every time she marks an episode watched.
 - Every write is a commit, so the restore path for anything — bug, bad write, vandalism —
