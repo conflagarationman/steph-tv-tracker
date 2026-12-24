@@ -1,0 +1,44 @@
+name: Tests
+
+# Runs on every proposed change, so a change can be judged before it reaches Steph's page.
+# No secrets, no live site, no real data: the browser checks serve this folder with a stand-in for the Worker.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Page tests
+        run: node --test *.test.mjs
+      - name: Saving tests
+        run: cd worker && npm test
+      - name: Get Playwright (it drives the Chrome that GitHub's machine already has)
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          google-chrome --version
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.66.1
+      - name: Open the page in a real browser
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright/index.mjs
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          bad=0
+          for s in scripts/*.browser.mjs; do
+            echo "::group::$s"; node "$s" || { bad=1; echo "::error::$s failed"; }; echo "::endgroup::"
+          done
+          exit $bad
