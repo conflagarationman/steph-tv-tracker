@@ -2,6 +2,12 @@
 // deciding which plays to send. Offline; shapes copied from her real Jellyfin and progress data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { trackerIndex, toPlays, playKey, pruneSeen, windowStart, GRACE_MIN, FIRST_RUN_DAYS } from './scripts/jellyfin-autolog.mjs';
 
 const EY = 1792244655056;
@@ -104,4 +110,72 @@ test('the look-back window is fixed by the first run and never reaches past it',
 test('old handled keys are pruned', () => {
   const out = pruneSeen({ a: now - 100 * 864e5, b: now - 864e5 }, now);
   assert.deepEqual(Object.keys(out), ['b']);
+});
+
+// ---- a whole run against stub servers: what is remembered when something is down ------------
+// Runs the real script as the timer does, with its own HOME, so nothing on this machine is touched.
+const stored = { version: 1, updatedAt: '2026-12-08T04:16:40.211Z', history: [], ...progress };
+const minutesAgo = (m) => new Date(Date.now() - m * 6e4).toISOString();
+async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], shows: showsReply = [shows, 200], state, items }) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'autolog-'));
+  const keys = path.join(home, '.config/steph-tv-autolog'), stateFile = path.join(home, '.local/state/steph-tv-autolog/seen.json');
+  fs.mkdirSync(keys, { recursive: true });
+  for (const k of ['jellyfin.key', 'autolog.key']) fs.writeFileSync(path.join(keys, k), 'test\n', { mode: 0o600 });
+  if (state) { fs.mkdirSync(path.dirname(stateFile), { recursive: true }); fs.writeFileSync(stateFile, JSON.stringify(state)); }
+  const asked = [], sent = [];
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    asked.push(url.pathname);
+    const reply = (body, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (url.pathname === '/Users') return reply([{ Id: 'u', Name: 'Steph.wilc' }]);
+    if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply(items === 'no series' ? { error: 'busy' } : { Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
+    if (url.pathname === '/Items') return reply(items === 'broken' ? { error: 'busy' } : { Items: Array.isArray(items) ? items : [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
+    if (url.pathname === '/main/shows.json') return reply(...showsReply);
+    if (url.pathname === '/main/tmdb-map.json') return reply(...map);
+    if (url.pathname === '/progress') return req.method === 'GET' && req.headers['x-sync-key'] ? reply(...progressReply) : reply({ error: 'bad key' }, 401);
+    if (url.pathname === '/autolog') { let b = ''; req.on('data', (c) => { b += c; }); return req.on('end', () => { sent.push(JSON.parse(b)); reply({ applied: [], skipped: [] }); }); }
+    reply({}, 404);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const child = spawn(process.execPath, [fileURLToPath(new URL('./scripts/jellyfin-autolog.mjs', import.meta.url))],
+      { env: { HOME: home, PATH: process.env.PATH, JELLYFIN_URL: base, TRACKER_RAW: base, AUTOLOG_URL: `${base}/autolog` } });
+    const code = await new Promise((ok, no) => child.on('close', ok).on('error', no));
+    return { code, asked, sent, after: fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : null };
+  } finally {
+    server.close();
+    fs.rmSync(home, { recursive: true });
+  }
+}
+
+const before = { since: '2026-11-08T00:00:00.000Z', seen: { 'old@x': Date.now() }, lastRun: '2026-12-08T00:00:00.000Z' };
+
+test('anything missing or broken ends the run and leaves its memory exactly as it was', async () => {
+  const empty = { version: 1, overrides: {}, customShows: {}, history: [], dismissed: [], historyRemoved: [] };
+  for (const bad of [
+    { progress: [{ error: 'down' }, 502] }, { progress: [{ error: 'busy' }, 429] }, { progress: [{}, 200] }, { progress: [null, 200] },
+    { progress: [empty, 200] }, { progress: [{ ...stored, customShows: null }, 200] }, { progress: [{ ...stored, customShows: [] }, 200] }, { progress: [{ ...stored, overrides: null }, 200] },
+    { items: 'broken' }, { items: 'no series' }, { shows: [[], 200] }, { shows: [{}, 200] }, { shows: [null, 503] }, { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
+  ]) {
+    const run = await wholeRun({ ...bad, state: before });
+    assert.deepEqual([run.code, run.sent, run.after], [1, [], before], JSON.stringify(bad));
+  }
+});
+
+test('the next run sends the episode and remembers it next to the old ones', async () => {
+  const run = await wholeRun({ state: before });
+  assert.equal(run.code, 0);
+  assert.deepEqual(run.sent[0].plays.map((p) => [p.id, p.season, p.ep]), [[EY, 1, 5]]);
+  assert.equal(Object.keys(run.after.seen).length, 2);
+  assert.ok('old@x' in run.after.seen);
+});
+
+test('nothing new: her tracker is not downloaded and the memory is left alone', async () => {
+  const handled = ep('e4', 'sEY', 'Eternally Yours', 1, 4, minutesAgo(120)), justEnded = ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(5));
+  const state = { ...before, seen: { ...before.seen, [playKey(handled)]: Date.now() } };
+  for (const items of [[], [handled], [justEnded], [handled, justEnded]]) {
+    const run = await wholeRun({ state, items });
+    assert.deepEqual([run.code, run.asked, run.sent, run.after], [0, ['/Users', '/Items'], [], state], `${items.length} items`);
+  }
 });
