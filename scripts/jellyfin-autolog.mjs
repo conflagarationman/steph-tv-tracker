@@ -163,7 +163,8 @@ async function main() {
   const series = {};
   if (seriesIds.length) {
     const sq = new URLSearchParams({ userId: user.Id, Ids: seriesIds.join(','), Fields: 'ProviderIds' });
-    const { Items: ss = [] } = await getJson(`${CFG.jellyfin}/Items?${sq}`, auth);
+    const { Items: ss } = await getJson(`${CFG.jellyfin}/Items?${sq}`, auth);
+    if (!Array.isArray(ss)) throw new Error('Jellyfin answered without a list of shows');
     for (const s of ss) if (s.ProviderIds && s.ProviderIds.Tmdb) series[s.Id] = s.ProviderIds.Tmdb;
   }
 
