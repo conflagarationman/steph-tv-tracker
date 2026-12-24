@@ -116,7 +116,7 @@ test('old handled keys are pruned', () => {
 // Runs the real script as the timer does, with its own HOME, so nothing on this machine is touched.
 const stored = { version: 1, updatedAt: '2026-12-08T04:16:40.211Z', history: [], ...progress };
 const minutesAgo = (m) => new Date(Date.now() - m * 6e4).toISOString();
-async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], state, items }) {
+async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], shows: showsReply = [shows, 200], state, items }) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'autolog-'));
   const keys = path.join(home, '.config/steph-tv-autolog'), stateFile = path.join(home, '.local/state/steph-tv-autolog/seen.json');
   fs.mkdirSync(keys, { recursive: true });
@@ -130,7 +130,7 @@ async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMa
     if (url.pathname === '/Users') return reply([{ Id: 'u', Name: 'Steph.wilc' }]);
     if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply({ Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
     if (url.pathname === '/Items') return reply({ Items: items || [ep('e5', 'sEY', 'Eternally Yours', 1, 5, minutesAgo(60))] });
-    if (url.pathname === '/main/shows.json') return reply(shows);
+    if (url.pathname === '/main/shows.json') return reply(...showsReply);
     if (url.pathname === '/main/tmdb-map.json') return reply(...map);
     if (url.pathname === '/progress') return req.method === 'GET' && req.headers['x-sync-key'] ? reply(...progressReply) : reply({ error: 'bad key' }, 401);
     if (url.pathname === '/autolog') { let b = ''; req.on('data', (c) => { b += c; }); return req.on('end', () => { sent.push(JSON.parse(b)); reply({ applied: [], skipped: [] }); }); }
@@ -156,7 +156,7 @@ test('anything missing or broken ends the run and leaves its memory exactly as i
   for (const bad of [
     { progress: [{ error: 'down' }, 502] }, { progress: [{ error: 'busy' }, 429] }, { progress: [{}, 200] }, { progress: [null, 200] },
     { progress: [empty, 200] }, { progress: [{ ...stored, customShows: null }, 200] }, { progress: [{ ...stored, customShows: [] }, 200] }, { progress: [{ ...stored, overrides: null }, 200] },
-    { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
+    { shows: [[], 200] }, { shows: [{}, 200] }, { shows: [null, 503] }, { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }, { map: [{}, 200] }, { map: [{ error: 'busy' }, 200] }
   ]) {
     const run = await wholeRun({ ...bad, state: before });
     assert.deepEqual([run.code, run.sent, run.after], [1, [], before], JSON.stringify(bad));
