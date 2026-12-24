@@ -10,7 +10,7 @@ const source = html.slice(html.indexOf('let lastLocalEdit='), html.indexOf('func
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 function tracker() {
-  const requests = [], status = {}, listeners = {};
+  const requests = [], status = {}, listeners = {}, disk = {};
   let timer;
   const document = {
     visibilityState: 'visible',
@@ -19,12 +19,13 @@ function tracker() {
   };
   const ctx = {
     document, window: document, console: { warn() {} },
-    SYNC: { url: '/progress', key: 'test' },
+    SYNC: { url: '/progress', key: 'test' }, VIEW_ONLY_SITE: false,
     FamilyAuth: { canWrite: () => true, headers: h => ({ ...h, 'X-Session': 'test-session' }) },
     progress: {}, overrides: {}, emptyProgress: () => ({}),
-    PROGRESS_KEY: 'progress', localStorage: { setItem() {}, removeItem() {} },
+    HISTORY_CAP: 2000, PROGRESS_KEY: 'progress', histKey: h => `${h.id}@${h.at}`, loadProgress: () => JSON.parse(disk.progress), SH: [1],
+    localStorage: { getItem: k => disk[k] ?? null, setItem(k, v) { disk[k] = v; }, removeItem(k) { delete disk[k]; } },
     hydrateCustomTmdbData() {}, renderKeepingPosition() {}, refreshIfStale() {},
-    Date: { now: () => 1000 }, // Two taps can land in the same millisecond.
+    Date: { now: () => 1000, parse: Date.parse }, // Two taps can land in the same millisecond.
     setTimeout(fn) { timer = fn; return fn; },
     clearTimeout(id) { if (id === timer) timer = null; },
     fetch(url, options) {
@@ -37,6 +38,9 @@ function tracker() {
   vm.runInNewContext(source, ctx);
   return {
     requests, status,
+    otherTab(change) { disk.progress = JSON.stringify(change(JSON.parse(disk.progress))); listeners.storage({ key: 'progress' }); },
+    stored: () => JSON.parse(disk.progress),
+    tap(id, updatedAt) { ctx.overrides[id] = { ep: 1, updatedAt }; ctx.saveProgress(); },
     edit(ep) { ctx.overrides.ep = ep; ctx.saveProgress(); },
     fireTimer() { const fn = timer; timer = null; fn(); },
     visibility(state) { document.visibilityState = state; listeners.visibilitychange(); }
@@ -104,4 +108,19 @@ test('a stale response cannot overwrite or claim to back up a newer tap', async 
   assert.match(app.status.textContent, /Backed up/);
   app.edit(3);
   assert.doesNotMatch(app.status.textContent, /Backed up/);
+});
+
+test('a tap in another tab while a save is on its way is kept, and saved next', async () => {
+  const app = tracker();
+  app.tap(3, '2026-12-01T10:00:00.000Z');
+  app.fireTimer();
+  app.otherTab(doc => ({ ...doc, overrides: { ...doc.overrides, 4: { ep: 1, updatedAt: '2026-12-02T10:00:00.000Z' } } }));
+  app.requests[0].respond();
+  await settle();
+  assert.deepEqual(Object.keys(app.stored().overrides), ['3', '4']);
+  app.fireTimer();
+  assert.deepEqual(Object.keys(JSON.parse(app.requests[1].body).overrides), ['3', '4']);
+  app.requests[1].respond();
+  await settle();
+  assert.match(app.status.textContent, /Backed up/);
 });

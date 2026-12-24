@@ -95,7 +95,7 @@ var WrappedTV = (function () {
   var RESELLER_RE = /\s+(amazon|apple tv|roku premium|roku)\s+channel\s*$/i;
   var TIER_RE = /\s+(standard\s+)?with\s+ads$/i;
   var FREE_ADS_RE = /\s+free\s+with\s+ads$/i;
-  var SERVICE_ALIAS = {
+  var SERVICE_ALIAS = { __proto__: null,
     'amazon prime video': 'Prime Video', 'amazon video': 'Prime Video', 'disney plus': 'Disney+',
     'apple tv': 'Apple TV+', 'apple tv plus': 'Apple TV+', 'peacock premium': 'Peacock',
     'peacock premium plus': 'Peacock', 'paramount plus': 'Paramount+', 'paramount plus premium': 'Paramount+',
