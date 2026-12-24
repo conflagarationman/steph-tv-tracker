@@ -20,7 +20,7 @@ const EMPTY = { version: 1, updatedAt: T1, overrides: {}, customShows: {}, histo
 
 async function open(site, { stored = EMPTY, ls = {}, query = "", unlocked = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce", timezoneId: "America/New_York" });
-  const page = await ctx.newPage(), errors = [], posts = [], images = [];
+  const page = await ctx.newPage(), errors = [], posts = [], images = [], asked = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route("**/*", async route => {
     const req = route.request(), url = new URL(req.url());
@@ -31,6 +31,10 @@ async function open(site, { stored = EMPTY, ls = {}, query = "", unlocked = fals
     if (/workers\.dev$/.test(url.hostname)) {
       const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      if (url.pathname === "/tmdb-episodes") {
+        asked.push(url.searchParams.get("seasons"));
+        return route.fulfill({ status: 200, headers, json: Object.fromEntries(url.searchParams.get("seasons").split(",").map(n => [n, Array.from({ length: 60 }, (_, i) => ({ ep: i + 1, name: `Fresh ${n}x${i + 1}` }))])) });
+      }
       if (url.pathname === "/auth/me") return route.fulfill({ status: 200, headers, json: { sites: ["steph"] } });
       if (req.method() === "POST") { posts.push(req.postDataJSON()); return route.fulfill({ status: 200, headers, json: req.postDataJSON() }); }
       return route.fulfill({ status: 200, headers, json: stored });
@@ -42,7 +46,7 @@ async function open(site, { stored = EMPTY, ls = {}, query = "", unlocked = fals
   await page.addInitScript(o => { for (const k in o) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); }, seed);
   const load = async () => { await page.goto(site + query, { waitUntil: "commit" }); await page.waitForSelector("html[data-ready]"); await page.waitForTimeout(500); };
   await load();
-  return { page, errors, posts, images, ctx, load };
+  return { page, errors, posts, images, asked, ctx, load };
 }
 const saved = p => p.evaluate(() => localStorage.getItem("tvtracker-progress"));
 const status = p => p.locator("#sync-status").textContent();
@@ -50,7 +54,7 @@ const status = p => p.locator("#sync-status").textContent();
 for (const query of ["", "?look=classic"]) await test(`markup in synced values never runs, ${query || "tonight"}`, async () => {
   const bad = "<img src=x onerror=window.ran=1>", js = "javascript:window.ran=1";
   const fields = { season: bad, ep: bad, epsWatched: bad, cy: bad, cm: bad, lastWatched: bad, start: bad, queued: bad, updatedAt: T1 };
-  const custom = (id, s) => ({ ...fields, id, t: bad, s, custom: true, season: 1, ep: 1, tmdb: { tmdbId: 5, poster: '/x.jpg" onerror="window.ran=1', epCounts: { 1: 9 }, meta: { status: bad, watch: { on: [bad], link: js }, lastAired: { season: 2, ep: bad, airDate: bad } } } });
+  const custom = (id, s) => ({ ...fields, id, t: bad, s, custom: true, season: 1, ep: 1, tmdb: { tmdbId: 5, poster: '/x.jpg" onerror="window.ran=1', epCounts: { 1: 9 }, meta: { status: bad, watch: { on: [bad], link: js }, lastAired: { season: 2, ep: "1'onmouseover='window.ran=1' x='", airDate: bad } } } });
   const stored = { ...EMPTY, overrides: { 3: { ...fields, id: bad }, 4: { ...fields, s: "done" }, 5: { ...fields, s: "done", season: 1, ep: 1 }, 6: { ...fields, s: "queue" } },
     customShows: { 901: custom(901, "watching"), 902: custom(902, "done"), 903: { ...custom(903, "watching"), id: `1);window.ran=1;(` } },
     history: [{ id: 3, title: bad, action: bad, season: bad, ep: bad, at: T1, src: bad }, { id: 3, title: "x", action: "watched", season: bad, ep: bad, at: T2 }], dismissed: [bad, "1');window.ran=1;('"] };
@@ -59,7 +63,7 @@ for (const query of ["", "?look=classic"]) await test(`markup in synced values n
   if (!query) await page.click("#all-toggle");
   for (const f of ["active", "onhold", "queue", "done", "dropped", "all"]) await page.evaluate(f => setStatusFilter(f), f);
   await page.waitForTimeout(300);
-  eq(await page.evaluate(() => [window.ran ?? null, document.querySelectorAll('[href^="javascript"], img[src="x"], img[src$="/x"]').length]), [null, 0]);
+  eq(await page.evaluate(() => [window.ran ?? null, document.querySelectorAll('[href^="javascript"], img[src="x"], img[src$="/x"], [onmouseover]').length]), [null, 0]);
   if (!(await page.locator(".card[data-show]").count())) throw new Error("nothing was drawn, so nothing was tested");
   await ctx.close();
 });
@@ -89,7 +93,7 @@ await test("the github.io copy keeps up with her record, unless it holds a chang
   eq([JSON.parse(await saved(behind.page)).overrides[3].ep, await status(behind.page)], [7, ""]);
   await behind.ctx.close();
   const stuck = await open(COPY, { stored, ls: { "tvtracker-progress": JSON.stringify({ ...EMPTY, overrides: { 4: { season: 1, ep: 1, updatedAt: T1 } } }) } });
-  eq([Object.keys(JSON.parse(await saved(stuck.page)).overrides), await status(stuck.page)], [["4"], "Some changes made on this copy were never saved"]);
+  eq([Object.keys(JSON.parse(await saved(stuck.page)).overrides), await status(stuck.page)], [["4"], "Changes made on this copy were not saved"]);
   await stuck.ctx.close();
 });
 
@@ -111,6 +115,17 @@ await test("an unlocked device saves exactly as before", async () => {
   const first = posts.length;
   await page.click("#tn-big"); await page.waitForTimeout(1800);
   eq([posts.length, posts.at(-1).history.length, await status(page), await page.locator("#real-site").isVisible()], [first + 1, 1, "✓ Backed up", false]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("episode titles: a season that has grown since it was cached is fetched again, the others are not", async () => {
+  const id = await (async () => { const { page, ctx } = await open(REAL); const v = await page.evaluate(() => liveShows().find(g => g.season && g.ep && getTmdbId(g.id) && Object.keys(EPISODE_COUNTS[g.id] || {}).length >= 3).id); await ctx.close(); return v; })();
+  const counts = JSON.parse(await readFile(join(ROOT, "episode-counts.json"), "utf8"))[id], seasons = Object.keys(counts), newest = seasons.at(-1);
+  const cached = Object.fromEntries(seasons.map(n => [n, Array.from({ length: counts[n] - (n === newest ? 1 : 0) }, (_, i) => ({ ep: i + 1, name: `Old ${n}x${i + 1}` }))]));
+  const { page, errors, asked, ctx } = await open(REAL, { ls: { "tvtracker-ep-titles": JSON.stringify({ [id]: cached }) } });
+  await page.evaluate(i => openEpisodes(i), id); await page.waitForTimeout(300);
+  const text = await page.locator("#episodes-body").textContent();
+  eq([asked, text.includes(`Fresh ${newest}x1`), text.includes(`Old ${newest}x1`), text.includes(`Old ${seasons[0]}x1`)], [[newest], true, false, true]);
   eq(errors, []); await ctx.close();
 });
 

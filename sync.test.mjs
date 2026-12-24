@@ -22,7 +22,7 @@ function tracker() {
     SYNC: { url: '/progress', key: 'test' }, VIEW_ONLY_SITE: false,
     FamilyAuth: { canWrite: () => true, headers: h => ({ ...h, 'X-Session': 'test-session' }) },
     progress: {}, overrides: {}, emptyProgress: () => ({}),
-    PROGRESS_KEY: 'progress', localStorage: { setItem() {}, removeItem() {} },
+    HISTORY_CAP: 2000, PROGRESS_KEY: 'progress', localStorage: { setItem() {}, removeItem() {} },
     hydrateCustomTmdbData() {}, renderKeepingPosition() {}, refreshIfStale() {},
     Date: { now: () => 1000 }, // Two taps can land in the same millisecond.
     setTimeout(fn) { timer = fn; return fn; },
