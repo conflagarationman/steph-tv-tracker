@@ -96,9 +96,10 @@ function tab(local, localStorage, more = {}) {
 async function locked(local, stored, { pending = false, fail = false, fromStore = false, onDisk = local } = {}) {
   const localStorage = store(1e6);
   if (fromStore) localStorage.setItem('tv_view_copy', '1');
-  if (onDisk) localStorage.setItem('tvtracker-progress', JSON.stringify(onDisk));
+  if (onDisk) localStorage.setItem('tvtracker-progress', JSON.stringify(local));
   const { ctx, out } = tab(local, localStorage, { fetch: async () => { if (fail) throw new Error('offline'); return { ok: true, json: async () => stored }; } });
   if (pending) vm.runInContext('syncPending=true', ctx);
+  if (onDisk !== local && onDisk) localStorage.setItem('tvtracker-progress', JSON.stringify(onDisk));   // another tab, after this one loaded
   await ctx.pullOnly();
   return { adopted: out.adopted, state: out.state };
 }
@@ -164,9 +165,17 @@ test('two copies on one device are joined by the same rules the Worker uses', ()
   const { ctx } = tab(doc({}), store(1e6));
   const plain = (d) => { const { updatedAt, version, ...rest } = JSON.parse(JSON.stringify(d)); return { ...rest, dismissed: rest.dismissed.sort(), historyRemoved: rest.historyRemoved.sort() }; };
   const shows = [{}, { 3: { ep: 1, updatedAt: T1 } }, { 3: { ep: 2, updatedAt: T2 } }, { 3: { __deleted: true, updatedAt: '2026-12-01T12:00:00.000Z' } }];
-  const logs = [{}, { history: [row(3, T1)], dismissed: ['1:1:1'] }, { history: [row(3, T2), row(3, T1)] }, { historyRemoved: [`3@${T1}`] }];
+  shows.push({ 3: { __deleted: true, updatedAt: T1 } });
+  const logs = [{}, { history: [row(3, T1, { season: 1, ep: 1 })], dismissed: ['1:1:1'] }, { history: [row(3, T2, { season: 1, ep: 1, src: 'jellyfin' }), row(3, T1, { season: 1, ep: 1 })] }, { history: [row(3, T2, { season: 1, ep: 1, src: 'jellyfin' })] }, { historyRemoved: [`3@${T1}`] }];
   const all = shows.flatMap((o) => shows.flatMap((c) => logs.map((l) => doc(o, { customShows: c, ...l }))));
   for (const x of all) for (const y of all) assert.deepEqual(plain(ctx.joinCopies(x, y)), plain(merge(x, y)), JSON.stringify([x, y]));
+});
+
+test('an empty record in either copy can not stop a save', () => {
+  const localStorage = store(1e6), { ctx } = tab(doc({ 3: null, 4: { ep: 1, updatedAt: T1 } }), localStorage);
+  localStorage.setItem('tvtracker-progress', JSON.stringify(doc({ 3: { ep: 2, updatedAt: T1 }, 4: null })));
+  ctx.saveProgress();
+  assert.deepEqual(JSON.parse(localStorage.getItem('tvtracker-progress')).overrides, { 3: { ep: 2, updatedAt: T1 }, 4: { ep: 1, updatedAt: T1 } });
 });
 
 test('one tab alone: a save never reads its own copy back in', () => {
@@ -176,6 +185,23 @@ test('one tab alone: a save never reads its own copy back in', () => {
   only.ctx.overrides[3] = { ep: 0, updatedAt: T1 }; only.ctx.saveProgress();
   assert.equal(only.ctx.progress, held);
   assert.equal(JSON.parse(localStorage.getItem('tvtracker-progress')).overrides[3].ep, 0);
+});
+
+test('another tab writes while this one waits for an answer: the answer is not taken over it', async () => {
+  const localStorage = store(1e6), first = doc({ 3: { ep: 1, updatedAt: T1 } }), other = doc({ 3: { ep: 1, updatedAt: T1 }, 4: { ep: 9, updatedAt: T2 } });
+  localStorage.setItem('tvtracker-progress', JSON.stringify(first)); localStorage.setItem('tv_view_copy', '1');
+  let asked = 0;
+  const { ctx, out } = tab(JSON.parse(JSON.stringify(first)), localStorage, { fetch: async () => {
+    if (++asked === 1) { localStorage.setItem('tvtracker-progress', JSON.stringify(other)); out.storage({ key: 'tvtracker-progress' }); return { ok: true, json: async () => first }; }
+    return { ok: true, json: async () => other };
+  } });
+  await ctx.pullOnly();
+  assert.deepEqual([asked, out.adopted.overrides[4].ep], [2, 9]);
+});
+
+test('streaming names that every object already has do not break a card', () => {
+  const { canonicalService } = run(between('const RESELLER_RE', 'function serviceTier'), {});
+  assert.deepEqual(['constructor', '__proto__', 'Tubi TV'].map(canonicalService), ['constructor', '__proto__', 'Tubi']);
 });
 
 test('locked: an answer overtaken by a later read is ignored', async () => {
