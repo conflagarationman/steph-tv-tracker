@@ -58,14 +58,16 @@ for (const query of ["", "?look=classic"]) await test(`markup in synced values n
   const custom = (id, s) => ({ ...fields, id, t: bad, s, custom: true, season: 1, ep: 1, tmdb: { tmdbId: 5, poster: '/x.jpg" onerror="window.ran=1', epCounts: { 1: 9 }, meta: { status: bad, watch: { on: [bad], link: js }, lastAired: { season: 2, ep: "1'onmouseover='window.ran=1' x='", airDate: bad } } } });
   const stored = { ...EMPTY, overrides: { 3: { ...fields, id: bad }, 4: { ...fields, s: "done" }, 5: { ...fields, s: "done", season: 1, ep: 1 }, 6: { ...fields, s: "queue" } },
     customShows: { 901: custom(901, "watching"), 902: custom(902, "done"), 903: { ...custom(903, "watching"), id: `1);window.ran=1;(` } },
-    history: [{ id: 3, title: bad, action: bad, season: bad, ep: bad, at: T1, src: bad }, { id: 3, title: "x", action: "watched", season: bad, ep: bad, at: T2 }], dismissed: [bad, "1');window.ran=1;('"] };
-  const { page, ctx } = await open(REAL, { stored, query });
+    history: [{ id: 3, title: bad, action: bad, season: bad, ep: bad, at: T1, src: bad }, { id: 3, title: "x", action: "watched", season: bad, ep: bad, at: T2 }, { id: 3, title: "x", action: "__proto__", at: "2026-12-22T02:00:00.000Z" }], dismissed: [bad, "1');window.ran=1;('"] };
+  const { page, errors, ctx } = await open(REAL, { stored, query });
   await page.evaluate(() => { for (const k of ["cu", "wh", "ar", "yl", "vs"]) tog(k); });
   if (!query) await page.click("#all-toggle");
   for (const f of ["active", "onhold", "queue", "done", "dropped", "all"]) await page.evaluate(f => setStatusFilter(f), f);
   await page.waitForTimeout(300);
   eq(await page.evaluate(() => [window.ran ?? null, document.querySelectorAll('[href^="javascript"], img[src="x"], img[src$="/x"], [onmouseover]').length]), [null, 0]);
-  if (!(await page.locator(".card[data-show]").count())) throw new Error("nothing was drawn, so nothing was tested");
+  eq(errors, [], "the page broke, so what is on screen may be from before");
+  eq(await page.evaluate(() => [901, 902, 903].map(id => liveShows().some(g => g.id === id))), [true, true, false]);
+  eq(await page.evaluate(() => [901, 902].map(id => !!document.querySelector(`.card[data-show="${id}"]`))), [true, true], "the shows with markup were not drawn");
   await ctx.close();
 });
 
@@ -120,6 +122,14 @@ await test("two open tabs on one device: a tap in one is not lost when the other
   await other.evaluate(() => { localStorage.setItem("fh_session", "test"); localStorage.setItem("fh_sites", '["steph"]'); return pushSync(); });
   await other.waitForTimeout(300);
   eq([posts.at(-1).history, JSON.parse(await saved(page)).history], [tapped, tapped]);
+  eq(errors, []); await ctx.close();
+});
+
+await test("two locked tabs taking turns: every tap is kept, and both show them", async () => {
+  const { page, errors, ctx, second } = await open(REAL);
+  const other = await second();
+  for (const p of [page, other, page]) { await p.click("#tn-big"); await p.waitForTimeout(600); }
+  eq([JSON.parse(await saved(page)).history.length, ...await Promise.all([page, other].map(p => p.evaluate(() => progress.history.length)))], [3, 3, 3]);
   eq(errors, []); await ctx.close();
 });
 

@@ -544,8 +544,8 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   <form method="dialog" onsubmit="saveEdit(event)">
     <h3 id="edit-title">Update progress</h3>
     <div class="edit-fields">
-      <label>Season<input type="number" id="edit-season" min="1" required></label>
-      <label>Episode<input type="number" id="edit-ep" min="1" required></label>
+      <label>Season<input type="number" id="edit-season" min="1" max="9999" required></label>
+      <label>Episode<input type="number" id="edit-ep" min="1" max="99999" required></label>
     </div>
     <div class="dialog-actions">
       <button type="button" class="action-btn danger spacer" onclick="dropEditing()">Drop show</button>
@@ -570,8 +570,8 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
       </label>
     </div>
     <div class="edit-fields" id="add-progress-fields">
-      <label>Season<input type="number" id="add-season" min="1" value="1"></label>
-      <label>Episode<input type="number" id="add-ep" min="1" value="1"></label>
+      <label>Season<input type="number" id="add-season" min="1" max="9999" value="1"></label>
+      <label>Episode<input type="number" id="add-ep" min="1" max="99999" value="1"></label>
     </div>
     <div class="dialog-actions">
       <button type="button" class="action-btn" onclick="document.getElementById('add-dialog').close()">Cancel</button>
@@ -668,13 +668,37 @@ let lastLocalEdit=0,syncPending=false;
 // titles (they are fetched again when she opens a show) and try once more.
 // If that fails too, the page must not say the change is safe on this device (setSyncState).
 let onDevice=true;
+let lastStored=null;   // what this tab last wrote or picked up, to notice when another tab has written
 function storeProgress(){
-  const put=()=>localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress));
+  const put=()=>{ const doc=JSON.stringify(progress); localStorage.setItem(PROGRESS_KEY,doc); lastStored=doc; };
   onDevice=true;
   try{ put(); }catch(e){ try{ localStorage.removeItem('tvtracker-ep-titles'); put(); }catch(e2){ onDevice=false; } }
 }
+// Two copies on this device put together, by the Worker's rules (worker/merge.mjs): the newer record
+// of each show wins, and every log row and removal is kept. On a tie, this tab's own (`mine`) wins.
+function joinCopies(mine,other){
+  const at=v=>Date.parse(v.updatedAt)||0, both=k=>[...new Set([...(other[k]||[]),...(mine[k]||[])])];
+  const newest=(a,b)=>{ const out={...b}; for(const id in a) if(!out[id]||at(a[id])>=at(out[id])) out[id]=a[id]; return out; };
+  const removed=both('historyRemoved'), gone=new Set(removed), rows=new Map();
+  for(const h of [...(other.history||[]),...(mine.history||[])]) if(!gone.has(histKey(h))) rows.set(histKey(h),h);
+  return {...other,...mine,overrides:newest(mine.overrides,other.overrides),customShows:newest(mine.customShows,other.customShows),
+    dismissed:both('dismissed'),historyRemoved:removed,
+    history:[...rows.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,HISTORY_CAP)};
+}
+// With the page open in two tabs, each would save its own copy over the other's taps. So before saving,
+// syncing or comparing, pick up what another tab wrote. One tab alone never gets past the first check.
+function joinOtherTab(){
+  let doc=null;
+  try{ doc=localStorage.getItem(PROGRESS_KEY); }catch(e){}
+  if(!doc||doc===lastStored) return false;
+  lastStored=doc;
+  progress=joinCopies(progress,loadProgress());
+  overrides=progress.overrides;
+  return true;
+}
 function saveProgress(){
   progress.overrides=overrides;
+  joinOtherTab();
   lastLocalEdit=Math.max(Date.now(),lastLocalEdit+1);
   syncPending=true;
   storeProgress();
@@ -1511,7 +1535,7 @@ function renderHistoryPanel(){
   history.sort((a,b)=>new Date(b.at)-new Date(a.at));
   const el=document.getElementById('wh-panel');
   if(!history.length){ el.innerHTML='<div class="empty">Nothing logged yet — every time you hit “I watched this”, it shows up here with the date, newest first.</div>'; return; }
-  const actionLabel={watched:h=>`watched S${h.season}·E${h.ep}`, started:()=>'started watching', edited:h=>`set to S${h.season}·E${h.ep}`, finished:()=>'marked finished', dropped:()=>'dropped', resumed:h=>`resumed at S${h.season}·E${h.ep}`};
+  const actionLabel={__proto__:null, watched:h=>`watched S${h.season}·E${h.ep}`, started:()=>'started watching', edited:h=>`set to S${h.season}·E${h.ep}`, finished:()=>'marked finished', dropped:()=>'dropped', resumed:h=>`resumed at S${h.season}·E${h.ep}`};
   // Group by day so it reads as a diary rather than an undifferentiated list.
   let lastDay=null;
   const today=new Date();
@@ -2004,7 +2028,8 @@ function hasUnsaved(mine,doc){
     const other=(b||{})[id];
     if(!v) return false;
     if(!other) return !v.__deleted;
-    return (Date.parse(v.updatedAt)||0)>(Date.parse(other.updatedAt)||0);
+    const lead=(Date.parse(v.updatedAt)||0)-(Date.parse(other.updatedAt)||0);
+    return lead>0||(lead===0&&!!other.__deleted&&!v.__deleted);   // the Worker's rule for a tie
   });
   const log=doc.history||[], rows=new Set(log.map(histKey)), gone=new Set(doc.historyRemoved||[]);
   // A full log has dropped its oldest rows, so ones older than its last row aren't missing.
@@ -2014,33 +2039,30 @@ function hasUnsaved(mine,doc){
     ||(mine.history||[]).some(h=>!h.src&&Date.parse(h.at)>since&&!rows.has(histKey(h))&&!gone.has(histKey(h)))
     ||(mine.historyRemoved||[]).some(k=>rows.has(k));
 }
-// Another open tab saved something on this device: carry on from that, unless this tab holds a tap of
-// its own that isn't backed up. Without this, the older tab would later save its old copy over it.
-function takeFromDisk(){
-  progress=loadProgress();
-  overrides=progress.overrides;
-  renderKeepingPosition();
-}
-window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&e.newValue&&!syncPending&&SH.length) takeFromDisk(); });
+function showJoined(){ hydrateCustomTmdbData(); renderKeepingPosition(); }
+window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&SH.length&&joinOtherTab()) showJoined(); });
+let pulls=0;   // counts reads and saves, so an answer that a later one has overtaken is ignored
 async function pullOnly(){
   if(!SYNC.url) return;
+  const turn=++pulls;
   const fromStore=()=>{ try{ return localStorage.getItem(VIEW_COPY_KEY)==='1'||!localStorage.getItem(PROGRESS_KEY); }catch(e){ return false; } };
   try{
     const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
     if(!res.ok) throw new Error('read '+res.status);
     const doc=await res.json();
-    // Look at what is stored on the device as well as at what this tab holds: another tab may have
-    // saved a tap. syncPending: a tap in this tab that hasn't been backed up.
-    const disk=loadProgress(), here=syncPending||(!fromStore()&&hasUnsaved(progress,doc)), there=!fromStore()&&hasUnsaved(disk,doc);
-    const unsaved=here||there;
+    if(turn!==pulls) return;
+    const joined=joinOtherTab();
+    // syncPending: a tap in this tab that hasn't been backed up.
+    const unsaved=syncPending||(!fromStore()&&hasUnsaved(progress,doc));
     if(!unsaved){
       // "Got it" on a banner is kept either way: it is not worth a warning, or worth losing.
-      adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[]),...(disk.dismissed||[])])]});   // re-renders
+      adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[])])]});   // re-renders
       try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
-    }else if(!here) takeFromDisk();
+    }else if(joined) showJoined();
     setSyncState(unsaved?'viewonly':'');
   }catch(e){
     console.warn('read failed',e);
+    if(turn!==pulls) return;
     // Can't compare now. Only a copy known to come from the store is sure to hold nothing unsaved.
     setSyncState(syncPending||!fromStore()?'viewonly':'noread');
   }
@@ -2052,7 +2074,9 @@ async function pushSync(background=false){
   clearTimeout(syncTimer);
   syncing=true;
   setSyncState('saving');
-  // A response that predates another tap can't replace or acknowledge that edit.
+  pulls++;
+  joinOtherTab();
+  // A response that predates another tap, here or in another tab, can't replace or acknowledge that edit.
   const requestEditTime=lastLocalEdit;
   try{
     const body=JSON.stringify(progress);
@@ -2066,7 +2090,7 @@ async function pushSync(background=false){
     if(res.status===401||res.status===403){ FamilyAuth.locked(); syncing=false; return pullOnly(); }
     if(!res.ok) throw new Error('sync '+res.status);
     const merged=await res.json();
-    if(lastLocalEdit!==requestEditTime){ syncAgain=true; return; }
+    if(joinOtherTab()||lastLocalEdit!==requestEditTime){ syncAgain=true; return; }
     adoptProgress(merged);
     // Returning during the save can queue a retry that is no longer needed.
     if(syncPending) syncAgain=false;
