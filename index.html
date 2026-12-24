@@ -12,6 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="season.js"></script>
 <style>
@@ -54,6 +56,10 @@ h1{flex:1;font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;color:var(--te
 .updated{font-size:0.72rem;color:var(--dim);margin-bottom:1.25rem;}
 .sync-status{font-size:0.68rem;color:var(--dim);font-weight:600;margin-left:6px;}
 .sync-status.warn{color:var(--yellow);}
+.real-site{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--yellow);border-radius:12px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:0.8rem;line-height:1.45;}
+.real-site[hidden]{display:none;}
+.real-site span{flex:1 1 180px;}
+.real-site a,.edit-dialog a.action-btn{text-decoration:none;}
 
 .toolbar{display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;}
 .search-wrap{position:relative;flex:1;min-width:180px;}
@@ -431,7 +437,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 @media (prefers-reduced-motion:reduce){.cal-d{transition:none;}.cal-d.is-sel{transform:none;}}
 </style>
 <link rel="stylesheet" href="tonight.css?v=2">
-<script src="tonight.js?v=2"></script>
+<script src="tonight.js?v=3"></script>
 <script>if(typeof Tonight==='undefined'){window.Tonight={on:()=>false,go:()=>false,lists:()=>true,paint(){}};document.documentElement.setAttribute('data-look','classic');document.write('<style>#tonight,#find-toggle,#all-toggle,#find-any,#look-switch{display:none!important}<\/style>');}</script><!-- didn't load: the old look, whole -->
 </head>
 <body>
@@ -457,6 +463,8 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
 <p class="updated"><span class="tagline">Rebuilt from the TV Time export: real watch history, no filler </span><span id="sync-status" class="sync-status"></span></p>
 <div class="westley" id="westley"></div>
 <div class="love-banner" id="love-banner">❤️ I love you spoose ❤️</div>
+<!-- Only on the github.io copy, which can't save (VIEW_ONLY_SITE). -->
+<div class="real-site" id="real-site" hidden><span><b>This copy is only for looking.</b> Nothing you tap here is saved.</span><a class="action-btn primary" href="https://family-holocron.pages.dev/steph-tv-tracker/">Open your TV log</a></div>
 <div id="new-releases" style="display:none;"></div>
 <!-- The Tonight look (tonight.js). Hidden in the classic look, which is everything else on this page. -->
 <section id="tonight" aria-label="Tonight">
@@ -572,6 +580,15 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   </form>
 </dialog>
 
+<dialog id="real-site-dialog" class="edit-dialog">
+  <h3>That won't save here</h3>
+  <div class="ep-sub">This copy is only for looking. Your real TV log is at its own address, and that one saves.</div>
+  <div class="dialog-actions">
+    <button type="button" class="action-btn" onclick="document.getElementById('real-site-dialog').close()">Stay here</button>
+    <a class="action-btn primary" href="https://family-holocron.pages.dev/steph-tv-tracker/">Open your TV log</a>
+  </div>
+</dialog>
+
 <dialog id="episodes-dialog" class="edit-dialog">
   <h3 id="episodes-title">Episodes</h3>
   <div class="ep-sub" id="episodes-sub"></div>
@@ -647,16 +664,24 @@ let overrides=progress.overrides;
 // out. Kept off the progress object on purpose: the server's merge logic has no idea what to
 // do with a field it doesn't recognize.
 let lastLocalEdit=0,syncPending=false;
+// Her progress matters more than cached episode titles: if this device's storage is full, drop the
+// titles (they are fetched again when she opens a show) and try once more.
+function storeProgress(){
+  const put=()=>localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress));
+  try{ put(); }catch(e){ try{ localStorage.removeItem('tvtracker-ep-titles'); put(); }catch(e2){} }
+}
 function saveProgress(){
   progress.overrides=overrides;
   lastLocalEdit=Math.max(Date.now(),lastLocalEdit+1);
   syncPending=true;
-  try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress)); localStorage.removeItem(VIEW_COPY_KEY); }catch(e){}
+  storeProgress();
+  try{ localStorage.removeItem(VIEW_COPY_KEY); }catch(e){}
   if(FamilyAuth.canWrite()) setSyncState('saving');
   queueSync();
 }
 
-function loadCustomShows(){ return Object.values(progress.customShows).filter(isLive); }
+// The id is written into buttons, so a record whose id isn't a plain number is left out.
+function loadCustomShows(){ return Object.values(progress.customShows).filter(g=>isLive(g)&&Number.isSafeInteger(g.id)); }
 // A show she adds herself isn't in shows.json, so the nightly TMDB batch job never refreshes
 // its posters/episode-counts/show-meta (only its calendar). enrichCustomShow() fetches the same
 // shape of data once and caches it on the synced customShows entry; this copies it into the
@@ -671,7 +696,8 @@ function hydrateCustomTmdbData(){
       // cold Worker) and nothing ever retried it, leaving a show poster-less forever. A
       // confirmed no-match still saves {tmdbId:null,...} (see enrichCustomShow), so "no
       // tmdb key at all" only ever means "never successfully tried" — safe to retry here.
-      enrichCustomShow(g.id,g.t);
+      // It saves what it finds, so a locked device leaves it to one that can save.
+      if(FamilyAuth.canWrite()) enrichCustomShow(g.id,g.t);
       continue;
     }
     if(/^\/[\w.-]+$/.test(t.poster||'')) POSTERS[g.id]=t.poster;   // synced data that ends up in an <img> tag: TMDB paths only
@@ -709,8 +735,18 @@ function withHold(g){
   const dormant=TvLogic.isOnHold(g,{touched,daysSince:daysSince(g.lastWatched),waiting:isWaiting(g),upcoming:!!upcomingEpisode(g)});
   return dormant===!!g.dormant?g:{...g,dormant};
 }
+// Synced records are drawn as HTML, and these fields go in without esc(), so make sure they are
+// numbers first. The Worker checks too (worker/clean.mjs); this covers a copy already on a device.
+const NUMBER_FIELDS=['season','ep','epsWatched','cy','cm'];
+const asNumber=v=>{ if(v==null) return v; const n=parseFloat(v); return Number.isFinite(n)?n:null; };
+function plainNumbers(g){
+  if(NUMBER_FIELDS.every(f=>g[f]==null||Number.isFinite(g[f]))) return g;
+  const out={...g};
+  NUMBER_FIELDS.forEach(f=>{ if(f in out) out[f]=asNumber(out[f]); });
+  return out;
+}
 function liveShows(){
-  const withOverride=g=>withHold(isLive(overrides[g.id])?{...g,...overrides[g.id]}:g);
+  const withOverride=g=>withHold(plainNumbers(isLive(overrides[g.id])?{...g,...overrides[g.id],id:g.id}:g));
   return [...SH.map(withOverride), ...loadCustomShows().map(withOverride)];
 }
 function todayStr(){
@@ -1008,7 +1044,8 @@ async function openEpisodes(id){
   if(!tmdbId||!url) return; // No matched TMDB show (e.g. one of her 4 unproduced ones) —
                               // bare numbers is all there ever will be for it. Not an error.
   const cached=EPISODE_TITLES[id]||{};
-  const missing=seasons.filter(s=>!cached[s]);
+  // Not cached yet, or the season has more episodes now than when it was.
+  const missing=seasons.filter(s=>!cached[s]||cached[s].length<counts[s]);
   if(!missing.length) return;
   try{
     const res=await fetch(`${url}?tmdbId=${tmdbId}&seasons=${missing.join(',')}`,{headers:{'X-Sync-Key':SYNC.key}});
@@ -1272,7 +1309,7 @@ function watchEl(g){
   ).join('');
   const more=extra?`<span class="net sv-other" title="${esc(services.slice(shown.length).join(', '))}">+${extra}</span>`:'';
   // The whole group links to TMDB's watch page, which stays right as deals move around.
-  return w.link
+  return /^https:\/\//.test(w.link||'')
     ? `<a class="watch-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer" title="Where to watch ${esc(g.t)}">${pills}${more}</a>`
     : pills+more;
 }
@@ -1912,6 +1949,18 @@ const SYNC={
 FamilyAuth.init({ worker: SYNC.url.replace(/\/progress$/,''), site: 'steph', onChange: (on)=>{ if(on) pushSync(); } });
 const tmdbLookupUrl=()=>SYNC.url?SYNC.url.replace(/\/progress$/,'/tmdb-lookup'):null;
 
+// The github.io copy can never save: Face ID only works on the real address, and what is tapped
+// here sits in this address's own storage, where the real page can't see it. So on this copy every
+// button that would change something points her to the real page instead of pretending.
+const VIEW_ONLY_SITE=/\.github\.io$/.test(location.hostname);
+function offerRealSite(){ document.getElementById('real-site-dialog').showModal(); }
+if(VIEW_ONLY_SITE){
+  document.getElementById('real-site').hidden=false;
+  ['markWatched','markFinished','startWatching','resumeShow','dropShow','resetShow','removeCustomShow','openEdit','openAddDialog']
+    .forEach(name=>{ window[name]=offerRealSite; });
+  window.dismissReleases=()=>{ document.getElementById('new-releases').style.display='none'; };
+}
+
 // Local-first: every change is already in localStorage before any of this runs. Sync is
 // a background copy to durable storage, never something she waits on.
 let syncTimer=null,syncing=false,syncAgain=false;
@@ -1919,7 +1968,7 @@ function setSyncState(s){
   const el=document.getElementById('sync-status');
   if(!el) return;
   if(!SYNC.url){ el.textContent=""; return; }
-  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device, will back up when online',viewonly:'View only: changes stay on this device until it is unlocked'};
+  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device, will back up when online',viewonly:VIEW_ONLY_SITE?'Some changes made on this copy were never saved':'View only: changes stay on this device until it is unlocked'};
   el.textContent=label[s]||'';
   el.className='sync-status'+(s==='offline'||s==='viewonly'?' warn':'');
 }
@@ -1929,33 +1978,48 @@ function adoptProgress(merged){
   if(!merged||typeof merged!=='object') return;
   progress={...emptyProgress(),...merged};
   overrides=progress.overrides;
-  try{ localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress)); }catch(e){}
+  storeProgress();
   // Picks up TMDB data another device already found for a custom show she added there —
   // without this, this device would show that show poster-less until it re-looked it up.
   hydrateCustomTmdbData();
   renderKeepingPosition();
 }
 // Editing is locked to devices that have unlocked with Face ID (family-auth.js). A locked device
-// reads the stored copy instead of pushing, and only adopts it when it has no edits of its own:
-// VIEW_COPY_KEY marks a local copy that came from such a read. Anything tapped on a locked
-// device stays local and merges in once the device unlocks, so nothing is ever overwritten.
+// reads the stored copy instead of pushing, and only adopts it when it has no edits of its own
+// (hasUnsaved). Anything tapped on a locked device stays local and merges in once the device
+// unlocks, so nothing is ever overwritten, and the page keeps saying so until then.
+// VIEW_COPY_KEY marks a local copy that came from such a read, so it can't hold anything unsaved
+// (it can be newer than the stored copy only if that was rolled back by hand).
 const VIEW_COPY_KEY='tv_view_copy';
+// Does this device hold a change the stored copy doesn't have? Every action stamps the show it
+// touched, so comparing those stamps is enough. A removal of something the stored copy never had
+// (or has already forgotten) is not a change.
+function hasUnsaved(doc){
+  const newer=(mine,theirs)=>Object.entries(mine||{}).some(([id,v])=>{
+    const other=(theirs||{})[id];
+    if(!v) return false;
+    if(!other) return !v.__deleted;
+    return (Date.parse(v.updatedAt)||0)>(Date.parse(other.updatedAt)||0);
+  });
+  return newer(progress.overrides,doc.overrides)||newer(progress.customShows,doc.customShows);
+}
 async function pullOnly(){
   if(!SYNC.url) return;
   try{
     const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
     if(!res.ok) throw new Error('read '+res.status);
     const doc=await res.json();
-    let fresh=true;
-    try{ fresh=!localStorage.getItem(PROGRESS_KEY)||localStorage.getItem(VIEW_COPY_KEY)==='1'; }catch(e){}
-    if(fresh&&!lastLocalEdit){
+    let fromStore=false;
+    try{ fromStore=localStorage.getItem(VIEW_COPY_KEY)==='1'; }catch(e){}
+    const unsaved=!!lastLocalEdit||(!fromStore&&hasUnsaved(doc));
+    if(!unsaved){
       adoptProgress(doc);   // re-renders
       try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
     }
-    setSyncState(lastLocalEdit?'viewonly':'');
+    setSyncState(unsaved?'viewonly':'');
   }catch(e){
     console.warn('read failed',e);
-    setSyncState('offline');
+    setSyncState(lastLocalEdit?'viewonly':'offline');
   }
 }
 async function pushSync(background=false){

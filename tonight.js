@@ -16,7 +16,7 @@ var Tonight = (function () {
   'use strict';
   var DEFAULT_LOOK = 'tonight';
   var EVERYONE = '';
-  var KEY = 'tv_look', DECK = 8, ROWS = 3, AWAY_MS = 30 * 60 * 1000;
+  var KEY = 'tv_look', DECK = 8, EAGER = 2, ROWS = 3, AWAY_MS = 30 * 60 * 1000;
 
   function pickLook(query, stored, everyone) {
     var m = /[?&]look=(classic|tonight)\b/.exec(query || '');
@@ -114,10 +114,10 @@ var Tonight = (function () {
       // Catching up can add a ready show. Keep the current snap target and its animation.
       var append = drawn && key.indexOf(drawn + ',') === 0;
       var start = append ? el.childElementCount : 0;
-      var html = deck.slice(start).map(function (id) {
+      var html = deck.slice(start).map(function (id, k) {
         var g = shows[id], src = poster(g, 'w342'), color = posterColor(g.t);
         return '<button type="button" class="tn-p" data-id="' + id + '" data-fkey="tnp-' + id + '" aria-label="' + esc(g.t) + '"><span class="tn-letter" style="background:' + color + '18;color:' + color + '">' + esc(g.t) + '</span>'
-          + (src ? '<img src="' + esc(src) + '" alt="" width="342" height="513" decoding="async" onerror="this.remove()"><span class="tn-shade"></span>' : '')
+          + (src ? '<img src="' + esc(src) + '" alt="" width="342" height="513" decoding="async"' + (start + k < EAGER ? ' fetchpriority="high"' : ' loading="lazy" fetchpriority="low"') + ' onerror="this.remove()"><span class="tn-shade"></span>' : '')
           + '<span class="tn-new"></span><span class="tn-stamp" aria-hidden="true">WATCHED</span><span class="tn-cur a"></span><span class="tn-cur b"></span><span class="tn-end"><b>The end</b><span></span></span></button>';
       }).join('');
       if (append) el.insertAdjacentHTML('beforeend', html);
@@ -127,7 +127,8 @@ var Tonight = (function () {
         if (replacing && cur != null) center(cur, true);
       }
       drawn = key;
-      for (var i = start; i < el.children.length; i++) {
+      // The poster she is looking at and the one peeking in come first; the rest load as she swipes.
+      for (var i = start; i < Math.min(EAGER, el.children.length); i++) {
         var img = el.children[i].querySelector('img');
         if (img && img.decode) img.decode().catch(function () {});
       }

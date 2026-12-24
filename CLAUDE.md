@@ -1,9 +1,14 @@
 # steph-tv-tracker
 
 Steph's TV Log — a tracker built for Jonny's wife. `index.html` is the whole app: no build
-step, no dependencies, no framework. Live at
-https://conflagarationman.github.io/steph-tv-tracker/, redeployed by GitHub Pages ~30s after
-a push to `main`.
+step, no dependencies, no framework. A push to `main` goes live in two places:
+
+- **https://family-holocron.pages.dev/steph-tv-tracker/** is the one she uses. Face ID (passkeys) is
+  tied to this address, so it is the only place that can save. A timer on the VM copies `main` there
+  every 10 minutes (home-hub, `pages/deploy.sh`; browser files only, headers from home-hub's
+  `pages/_headers`).
+- https://conflagarationman.github.io/steph-tv-tracker/ (GitHub Pages, ~30s) is a copy for looking.
+  Nothing can be saved there, so its buttons point to the real page (`VIEW_ONLY_SITE` in `index.html`).
 
 **She uses the live site day to day.** Treat pushes to `main` as outward-facing — verified,
 low-risk fixes still wait for an explicit "push it," they don't go live just because they're
@@ -35,8 +40,8 @@ It's a patch on top of `shows.json`, not a parallel copy:
   if you change one, change both, or the page and the Worker will disagree about what a
   tombstone means.
 - **There is a third copy outside this repo.** The Home Hub (`conflagarationman/home-hub`,
-  `get_steph_shows()` in `status_server.py`) reads `shows.json` from `main` and
-  `progress.json` from the `data` branch over raw.githubusercontent.com and repeats the
+  `get_steph_shows()` in `status_server.py`) reads `shows.json` from `main` over
+  raw.githubusercontent.com and her progress from the Worker's `GET /progress`, and repeats the
   base + override + `__deleted` + `customShows` merge itself, for Steph's card on the dashboard,
   the Sunday digest email and the Claude connector. Change the merge shape, a file name, or
   either branch name, and that card breaks without any test here noticing. Update it in the
@@ -103,11 +108,11 @@ progress is already public on the data branch, so it would not be a new leak, bu
 
 ## Koroks and Hestu
 
-`korok.js` is **loaded from game-tracker's live site** (`<script src="https://conflagarationman.github.io/game-tracker/korok.js">`
+`korok.js` is **loaded from game-tracker's live site** (`<script src="../game-tracker/korok.js">`
 near the end of `index.html`), so there is no copy here to keep in sync. Edit and test it in
 game-tracker (`node scripts/korok.test.mjs` there). The trade-off, chosen on purpose: a korok.js
 change merged in game-tracker goes live on this page too, without a PR here. It keeps one
-localStorage key, `korok:all`, shared with game-tracker (same github.io origin); this page holds
+localStorage key, `korok:all`, shared with game-tracker (same origin); this page holds
 2 of the 12 spots (`data-total="12"`). Hestu dances at 3, 6 and all seeds, and six unlock a
 "Korok Forest" theme toggle in the seed counter at the foot of the page. If game-tracker is ever
 unreachable, the Koroks simply don't appear; nothing else on the page depends on them.
@@ -135,8 +140,8 @@ for a query of "Dark", and "Citadel: Honey Bunny" for "Citadel". If you're tempt
 this for a stubborn unmatched show, don't — loosen the specific show's title instead.
 
 Cached matches are only re-verified when they produced **no poster AND no seasons** — re-checking
-all 335 good matches on every run risks false-rejecting shows that currently work. 5 shows are
-legitimately unmatched (`Ink & Paint`, `Cinema Relics`, `Star Wars: Lando`, `Armor Wars`,
+all 335 good matches on every run risks false-rejecting shows that currently work. 4 shows are
+legitimately unmatched (`Ink & Paint`, `Star Wars: Lando`, `Armor Wars`,
 `Rangers of the New Republic`) — announced, never produced, no TMDB entry exists. Don't "fix"
 these; `tmdb-map.json` already records why via `reason`/`rejected`.
 
@@ -176,6 +181,17 @@ so the three-place merge and the hub are untouched.
 - **Phone layout.** At 600px and under, `#overview` (stat tiles + breakdown bar) is moved below the
   watch lists by `placeOverview()`, so Ready to watch is near the top.
 
+## Safety rules for synced data
+
+- **Synced values are drawn as HTML.** Text goes through `esc()`; `season`, `ep`, `epsWatched`, `cy` and
+  `cm` go in as numbers, which `liveShows()` guarantees (`plainNumbers`) and the Worker also checks on the
+  way in (`worker/clean.mjs`). A new synced field needs a rule there and `esc()` or a number check here.
+- **A locked device never overwrites its own unsaved taps** (`hasUnsaved`), and keeps saying they are not
+  backed up until it is unlocked, also after a reload.
+- **When a device's storage is full, cached episode titles go before her progress** (`storeProgress`).
+- Only the first two posters of the deck load straight away (`EAGER` in `tonight.js`). Bump `?v=` on
+  `tonight.js` in `index.html` when it changes; `tonight.css` has its own, tied to `--look-css`.
+
 ## Deploy order matters when the merge shape changes
 
 **Deploy the Worker before the page.** The old Worker code silently drops fields it doesn't
@@ -185,8 +201,9 @@ field is quietly lost on every sync until the Worker catches up.
 ## Verifying locally
 
 - `fetch()` needs the page served over `http://`, not opened as `file://`.
-- `ALLOWED_ORIGIN` locks the Worker to the real `github.io` origin, so the actual sync path is
-  only testable against the live site — a local dev server can render the page but can't sync.
+- `ALLOWED_ORIGINS` locks the Worker to the two real addresses and saving needs Face ID, so a local
+  server can render the page but can't sync. `scripts/safety.browser.mjs` serves this folder under the
+  real addresses with a stub Worker instead. Never test by tapping on the live site: it is her data.
 - The in-app browser sandbox used for verification can't reach `image.tmdb.org`; poster images
   hang and `computer{screenshot}` will time out waiting on them. Use `javascript_tool` against
   the live DOM instead — it's also better evidence than a screenshot for this kind of check.
@@ -201,6 +218,8 @@ node tmdb.test.mjs        # repo root
 node westley.test.mjs     # repo root (27)
 node tvlogic.test.mjs     # repo root (30): the on-hold rule and the monthly-pace maths
 node wrapped.test.mjs     # repo root (28)
+node --test *.test.mjs    # all of the repo root at once
+node scripts/safety.browser.mjs    # needs playwright; synced markup, the view-only copy, locked devices
 node scripts/westley.browser.mjs   # needs playwright; see the file's header
 node scripts/wrapped.browser.mjs   # needs playwright; every Wrapped card at 390/360/1280px
 cd worker && npm test     # worker/index.test.mjs + worker/merge.test.mjs
@@ -217,7 +236,7 @@ causing layout shift) are confirmed fixed and live on `main`.
 The episode browser (browse past episodes per show — titles, synopses — not just current
 position) has shipped: commit 6df7909 added the browser itself, commit 2ccf798 added the
 episode-title hover tooltip on the main show list. Both build on TMDB's `/tv/{id}/season/{n}`
-via the `/tmdb-lookup` Worker route, called on demand rather than pre-fetched for all 339 shows.
+via the `/tmdb-episodes` Worker route, called on demand rather than pre-fetched for all 339 shows.
 
 ## Jellyfin auto-log
 

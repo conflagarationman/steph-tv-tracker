@@ -19,7 +19,7 @@ function tracker() {
   };
   const ctx = {
     document, window: document, console: { warn() {} },
-    SYNC: { url: '/progress', key: 'test' },
+    SYNC: { url: '/progress', key: 'test' }, VIEW_ONLY_SITE: false,
     FamilyAuth: { canWrite: () => true, headers: h => ({ ...h, 'X-Session': 'test-session' }) },
     progress: {}, overrides: {}, emptyProgress: () => ({}),
     PROGRESS_KEY: 'progress', localStorage: { setItem() {}, removeItem() {} },
