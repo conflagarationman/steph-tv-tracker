@@ -233,6 +233,50 @@ await test('reads of the stored copy share one limit; her saves are not counted 
   assert.equal(gh.writes, 1);
 });
 
+await test('browsing episode lists can not use up the count her saves have', async () => {
+  fakeGitHub({ file: JSON.stringify(STORED()) });
+  const counts = {}, PER_VISITOR = { async limit({ key }) { counts[key] = (counts[key] || 0) + 1; return { success: counts[key] <= 2 }; } };
+  for (let i = 0; i < 5; i++) await call({ PER_VISITOR }, {}, 'tmdb-episodes?tmdbId=x');
+  assert.equal((await call({ PER_VISITOR }, {}, 'tmdb-episodes?tmdbId=x')).status, 429);
+  assert.equal((await call({ PER_VISITOR }, { method: 'POST', body: '{}' })).status, 200);
+});
+
+await test('GitHub is asked every time, but an unchanged copy comes back as a free 304', async () => {
+  const file = (ep) => JSON.stringify({ ...STORED(), overrides: { 9: { ep, season: 1, updatedAt: T1 } } });
+  let now = { body: file(4), etag: '"a"' }; const asked = [], codes = [];
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'PUT') return new Response('{}', { status: 200 });
+    asked.push(init.headers['If-None-Match']);
+    const same = init.headers['If-None-Match'] === now.etag;
+    codes.push(same ? 304 : 200);
+    if (same) return new Response(null, { status: 304, headers: { ETag: now.etag } });
+    return new Response(JSON.stringify({ content: b64(now.body), encoding: 'base64', size: now.body.length, sha: now.etag }), { status: 200, headers: { ETag: now.etag } });
+  };
+  const ep = async (repo = 'a/b') => (await (await worker.fetch(new Request('https://w.dev/progress', { headers: { Origin: ORIGIN, 'X-Sync-Key': 'k' } }), { ...env, REPO: repo })).json()).overrides[9].ep;
+  assert.equal(await ep(), 4);
+  assert.equal(await ep(), 4);
+  now = { body: file(5), etag: '"b"' };
+  assert.equal(await ep(), 5, 'a change is seen on the very next read');
+  assert.equal(await ep(), 5);
+  assert.equal(await ep('c/d'), 5);
+  assert.deepEqual(asked, [undefined, '"a"', '"a"', '"b"', undefined], 'another repo never gets this one\'s tag');
+  assert.deepEqual(codes, [200, 304, 200, 304, 200]);
+});
+
+await test('a save made on top of a remembered copy writes over the right version', async () => {
+  const puts = [];
+  const body = JSON.stringify(STORED());
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'PUT') { puts.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); }
+    if (init.headers['If-None-Match'] === '"s"') return new Response(null, { status: 304 });
+    return new Response(JSON.stringify({ content: b64(body), encoding: 'base64', size: body.length, sha: 'sha-s' }), { status: 200, headers: { ETag: '"s"' } });
+  };
+  await getProgress();
+  const out = await (await post({ dismissed: ['9:1:5'] })).json();
+  assert.deepEqual(out.dismissed, ['9:1:4', '9:1:5']);
+  assert.equal(puts[0].sha, 'sha-s');
+});
+
 await test('a missing or broken limiter lets requests through', async () => {
   fakeGitHub({ file: JSON.stringify(STORED()) });
   const broken = { limit: async () => { throw new Error('down'); } };

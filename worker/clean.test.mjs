@@ -23,7 +23,7 @@ const good = () => ({
     1784868196939: {
       id: 1784868196939, t: 'Tom & Jerry <3', s: 'queue', custom: true, season: null, ep: null, epsWatched: 0, cy: null, cm: null,
       lastWatched: null, start: null, queued: '2026-07-24', dormant: false, updatedAt: T1,
-      tmdb: { tmdbId: 241609, matchedName: 'Tom & Jerry', poster: '/lcp63INKEsVHUly9eayx7gEEOcG.jpg', epCounts: { 1: 9, 2: 10 }, meta: { status: 'Ended' } }
+      tmdb: { tmdbId: 241609, matchedName: 'Tom & Jerry', poster: '/lcp63INKEsVHUly9eayx7gEEOcG.jpg', epCounts: { 1: 9, 2: 10 }, meta: { status: 'Ended', lastAired: { season: 2, ep: 10, airDate: '2025-01-02' }, nextAir: null, watch: { on: ['Hulu'], link: 'https://www.themoviedb.org/tv/1/watch' } } }
     }
   },
   history: [
@@ -73,11 +73,43 @@ test('a custom show keeps its odd title but not a bad id, poster or episode coun
   Object.assign(show, { id: HTML, t: HTML });
   show.tmdb.poster = '/x.jpg" onerror="alert(1)';
   show.tmdb.tmdbId = HTML;
-  show.tmdb.epCounts = { 1: 9, 2: HTML, [HTML]: 3 };
+  show.tmdb.epCounts = { 1: 9, 2: HTML };
+  Object.assign(show.tmdb.meta, { lastAired: { season: 9, ep: `1'onclick='alert(1)`, airDate: '2025-01-02' }, nextAir: HTML, watch: { on: [HTML, 5], link: 'javascript:alert(1)' } });
   const out = cleanDoc(doc).customShows[1784868196939];
-  assert.equal('id' in out, false);
+  assert.equal(out.id, 1784868196939, 'the key is the id');
   assert.equal(out.t, HTML, 'a title is text; the page escapes it');
-  assert.deepEqual(out.tmdb, { matchedName: 'Tom & Jerry', epCounts: { 1: 9 }, meta: { status: 'Ended' } });
+  assert.deepEqual(out.tmdb, { matchedName: 'Tom & Jerry', meta: { status: 'Ended', watch: {} } });
+});
+
+test('a bad value on a newer record keeps the stored one instead of wiping it', () => {
+  const stored = good();
+  const sent = good();
+  Object.assign(sent.overrides[3], { ep: 38, epsWatched: HTML, lastWatched: '2026-13-45', updatedAt: '2026-08-01T00:00:00.000Z' });
+  Object.assign(sent.customShows[1784868196939], { t: '', updatedAt: '2026-08-01T00:00:00.000Z' });
+  sent.customShows[1784868196939].tmdb.poster = HTML;
+  sent.customShows[1784868196939].tmdb.meta.lastAired = HTML;
+  const out = merge(cleanDoc(sent, stored), stored);
+  assert.deepEqual([out.overrides[3].ep, out.overrides[3].epsWatched, out.overrides[3].lastWatched], [38, 135, '2026-07-16']);
+  assert.deepEqual(out.customShows[1784868196939], { ...good().customShows[1784868196939], updatedAt: '2026-08-01T00:00:00.000Z' });
+  assert.deepEqual(stored, good(), 'the stored copy is not modified');
+});
+
+test('a stored value that is itself bad is not brought back', () => {
+  const out = cleanDoc({ overrides: { 3: { ep: HTML, updatedAt: T1 } } }, { overrides: { 3: { ep: HTML } } });
+  assert.deepEqual(out.overrides[3], { updatedAt: T1 });
+});
+
+test('counts are whole and not negative, months are real, dates exist', () => {
+  const bad = { season: -1, ep: 2.5, epsWatched: 1e9, cy: -2026, cm: 12, lastWatched: '2026-13-01', updatedAt: '2026-07-99T11:00:00.000Z' };
+  assert.deepEqual(cleanDoc({ overrides: { 3: bad } }).overrides[3], {});
+  const edge = { season: 0, ep: 0, epsWatched: 0, cy: 2026, cm: 0, lastWatched: '2024-02-29' };
+  assert.deepEqual(cleanDoc({ overrides: { 3: edge } }).overrides[3], edge);
+});
+
+test('an object where text belongs can not crash the check', () => {
+  const trap = { toString: 1, valueOf: 1 };
+  const out = cleanDoc({ overrides: { 3: { s: trap, ep: 1 } }, history: [{ id: trap, at: T1 }, { id: 3, at: trap }], dismissed: [trap], historyRemoved: [trap] });
+  assert.deepEqual(out, { overrides: { 3: { ep: 1 } }, history: [], dismissed: [], historyRemoved: [] });
 });
 
 test('history rows need a show id and a time; bad fields in a good row are dropped', () => {
