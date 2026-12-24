@@ -154,7 +154,8 @@ async function main() {
   const since = windowStart(state, now);
 
   const q = new URLSearchParams({ userId: user.Id, IncludeItemTypes: 'Episode', Recursive: 'true', Filters: 'IsPlayed', SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: '100', EnableUserData: 'true' });
-  const { Items: all = [] } = await getJson(`${CFG.jellyfin}/Items?${q}`, auth);
+  const { Items: all } = await getJson(`${CFG.jellyfin}/Items?${q}`, auth);
+  if (!Array.isArray(all)) throw new Error('Jellyfin answered without a list of episodes');
   // Nearly every run finds nothing new, so stop here rather than fetch her tracker 96 times a day.
   const items = all.filter((it) => isNewPlay(it, { now, since, seen: state.seen || {} }));
   if (!items.length && state.since) { console.log('nothing new'); return; }
