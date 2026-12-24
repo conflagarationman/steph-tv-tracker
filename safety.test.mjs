@@ -172,7 +172,7 @@ test('two copies on one device are joined by the same rules the Worker uses', ()
 });
 
 test('an empty record in either copy can not stop a save', () => {
-  const localStorage = store(1e6), { ctx } = tab(doc({ 3: null, 4: { ep: 1, updatedAt: T1 } }), localStorage);
+  const localStorage = store(1e6), { ctx } = tab(doc({ 3: null, 4: { ep: 1, updatedAt: T1 } }, { history: [null] }), localStorage);
   localStorage.setItem('tvtracker-progress', JSON.stringify(doc({ 3: { ep: 2, updatedAt: T1 }, 4: null })));
   ctx.saveProgress();
   assert.deepEqual(JSON.parse(localStorage.getItem('tvtracker-progress')).overrides, { 3: { ep: 2, updatedAt: T1 }, 4: { ep: 1, updatedAt: T1 } });

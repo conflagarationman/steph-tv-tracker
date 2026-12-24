@@ -682,7 +682,7 @@ function joinCopies(mine,other){
   const at=v=>Date.parse(v?.updatedAt)||0, both=k=>[...new Set([...(other[k]||[]),...(mine[k]||[])])];
   const newest=(a,b)=>{ const out={...b}; for(const id in a){ const lead=out[id]?at(a[id])-at(out[id]):1; if(lead>0||(lead===0&&!a[id]?.__deleted)) out[id]=a[id]; } return out; };
   const removed=both('historyRemoved'), gone=new Set(removed), rows=new Map();
-  for(const h of [...(other.history||[]),...(mine.history||[])]) if(!gone.has(histKey(h))) rows.set(histKey(h),h);
+  for(const h of [...(other.history||[]),...(mine.history||[])]) if(h&&!gone.has(histKey(h))) rows.set(histKey(h),h);
   const epKey=h=>`${h.id}:${h.season}:${h.ep}`, tapped=new Set([...rows.values()].filter(h=>h.action==='watched'&&!h.src).map(epKey));
   for(const [k,h] of rows) if(h.src==='jellyfin'&&tapped.has(epKey(h))) rows.delete(k);
   return {...other,...mine,overrides:newest(mine.overrides,other.overrides),customShows:newest(mine.customShows,other.customShows),
@@ -707,7 +707,8 @@ function saveProgress(){
   syncPending=true;
   storeProgress();
   try{ localStorage.removeItem(VIEW_COPY_KEY); }catch(e){}
-  if(FamilyAuth.canWrite()) setSyncState('saving');
+  if(!onDevice) setSyncState('full');
+  else if(FamilyAuth.canWrite()) setSyncState('saving');
   queueSync();
 }
 
@@ -2044,7 +2045,14 @@ function hasUnsaved(mine,doc){
     ||(mine.historyRemoved||[]).some(k=>rows.has(k));
 }
 function showJoined(){ if(SH.length){ hydrateCustomTmdbData(); renderKeepingPosition(); } }
-window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY&&joinOtherTab()) showJoined(); });
+// Runs when another tab writes, and when this one wakes up (a phone tells a sleeping tab nothing), so
+// she never taps on an old episode number. The sync after it is for the backed-up label.
+function noticeOtherTab(){
+  if(!joinOtherTab()) return;
+  showJoined();
+  if(syncPending||!FamilyAuth.canWrite()) queueSync();
+}
+window.addEventListener('storage',e=>{ if(e.key===PROGRESS_KEY) noticeOtherTab(); });
 let pulls=0;   // counts reads and saves, so an answer that a later one has overtaken is ignored
 async function pullOnly(){
   if(!SYNC.url) return;
@@ -2154,13 +2162,14 @@ async function enrichCustomShow(id,title){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden') flushSync();
   else{
+    noticeOtherTab();
     if(syncPending&&FamilyAuth.canWrite()) pushSync();
     refreshIfStale();
   }
 });
 window.addEventListener('pagehide',flushSync);
 window.addEventListener('focus',refreshIfStale);
-window.addEventListener('pageshow',e=>{ if(e.persisted) refreshIfStale(); });   // back-forward cache restore
+window.addEventListener('pageshow',e=>{ if(e.persisted){ noticeOtherTab(); refreshIfStale(); } });   // back-forward cache restore
 // A dialog that was open when the tab came back is skipped (below); try again once it closes.
 // `close` doesn't bubble, hence capture.
 document.addEventListener('close',()=>setTimeout(refreshIfStale,0),true);
