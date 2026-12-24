@@ -48,9 +48,10 @@ and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `sea
 For those, open an issue titled "For Jonny: ..." with what she saw, when, and what you found. Tell her plainly
 that this one needs Jonny.
 
-**"It isn't saving":** her taps stay on her phone and the page keeps trying, so nothing is lost while the page
-stays installed. She should not clear Safari's website data or delete the page. Check that she's on the
-family-holocron address (the github.io copy can't save) and that Face ID went through, then open the issue.
+**"It isn't saving":** her taps are normally kept on her phone too, and the page keeps trying. That copy can fail
+if the phone is out of space, so ask her to leave the page open and take a screenshot of what she marked. She
+should not clear Safari's website data or remove the page. Check that she's on the family-holocron address (the
+github.io copy can't save) and that Face ID went through, then open the issue.
 
 This repo is public. No names of the kids, addresses or other private things in code, commits, pull requests,
 issues or pictures.
