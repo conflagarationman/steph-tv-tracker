@@ -144,6 +144,16 @@ test('history rows need a show id and a time; bad fields in a good row are dropp
   assert.deepEqual(cleanDoc(doc).history, [{ id: 3, at: T1, ep: 2, action: 'watched' }]);
 });
 
+test('ids are stored as numbers, which is how the page compares them', () => {
+  const out = cleanDoc({ customShows: { 77: { id: '77', t: 'X', updatedAt: T1 } }, history: [{ id: '3', at: T1, action: 'watched' }] });
+  assert.deepEqual([out.customShows[77].id, out.history[0].id], [77, 3]);
+});
+
+test('a log label that every object already has a value for is dropped', () => {
+  const rows = ['__proto__', 'constructor', 'toString', 'added, up next'].map((action) => ({ id: 3, at: T1, action }));
+  assert.deepEqual(cleanDoc({ history: rows }).history.map((h) => h.action), [undefined, undefined, undefined, 'added, up next']);
+});
+
 test('dismissed and historyRemoved keep only their own key shapes', () => {
   const doc = good();
   doc.dismissed = ['1:2:3', 7, HTML, `1:2:3');alert(1)`, null, ['1:2:3']];

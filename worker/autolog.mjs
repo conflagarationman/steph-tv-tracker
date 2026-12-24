@@ -37,8 +37,8 @@ export function localDate(iso, timeZone = 'America/New_York') {
 
 // A play from Jellyfin: {id, season, ep, playedAt} where id is the tracker's show id.
 export function validPlay(p) {
-  return !!p && p.id != null && Number.isInteger(p.season) && p.season > 0 &&
-    Number.isInteger(p.ep) && p.ep > 0 && t(p.playedAt) > 0;
+  return !!p && p.id != null && Number.isInteger(p.season) && p.season > 0 && p.season <= 9999 &&
+    Number.isInteger(p.ep) && p.ep > 0 && p.ep <= 1e5 && t(p.playedAt) > 0;   // same limits as clean.mjs
 }
 
 // doc: stored progress. plays: [{id, season, ep, playedAt}]. bases: {id: shows.json record}

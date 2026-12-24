@@ -277,6 +277,25 @@ await test('a save made on top of a remembered copy writes over the right versio
   assert.equal(puts[0].sha, 'sha-s');
 });
 
+await test('someone else saves between her read and her write: the new copy is fetched and both changes are kept', async () => {
+  const file = (dismissed) => JSON.stringify({ ...STORED(), dismissed });
+  let now = { body: file(['9:1:4']), tag: '"a"', sha: 'sha-a' }; const puts = [], codes = [];
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'PUT') {
+      const body = JSON.parse(init.body); puts.push(body);
+      if (puts.length === 1) now = { body: file(['9:1:4', '8:1:1']), tag: '"b"', sha: 'sha-b' };   // the other device gets in first
+      return body.sha === now.sha ? new Response('{}', { status: 200 }) : new Response('conflict', { status: 409 });
+    }
+    const same = init.headers['If-None-Match'] === now.tag; codes.push(same ? 304 : 200);
+    if (same) return new Response(null, { status: 304 });
+    return new Response(JSON.stringify({ content: b64(now.body), encoding: 'base64', size: now.body.length, sha: now.sha }), { status: 200, headers: { ETag: now.tag } });
+  };
+  await getProgress();
+  const out = await (await post({ dismissed: ['9:1:5'] })).json();
+  assert.deepEqual(out.dismissed, ['8:1:1', '9:1:4', '9:1:5']);
+  assert.deepEqual([codes, puts.map((p) => p.sha)], [[200, 304, 200], ['sha-a', 'sha-b']]);
+});
+
 await test('a missing or broken limiter lets requests through', async () => {
   fakeGitHub({ file: JSON.stringify(STORED()) });
   const broken = { limit: async () => { throw new Error('down'); } };
