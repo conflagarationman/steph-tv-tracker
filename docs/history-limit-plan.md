@@ -54,6 +54,17 @@ commit body), measured on Linux-beast with real rows, median of 100 runs after w
 | 2000 | 344 KB | 224 KB | 5.1 ms |
 | 3000 | 507 KB | 330 KB | 7.0 ms |
 
+**Update 2026-12-23**, when the Worker began checking values and skipping saves that change nothing.
+Old and new Worker side by side at 2,000 rows, whole request, all CPU the Node process used (so the
+numbers are higher than the table's and only good for comparing with each other):
+
+| | Nothing changed (71% of her saves) | One change |
+|---|---|---|
+| Before | 10.9 ms | 10.9 ms |
+| After | 7.1 ms | 11.6 ms |
+
+At her 237 rows of that day: 1.6 ms before, 1.1 ms (nothing changed) and 1.7 ms (one change) after.
+
 Page load: the GET `/progress` response is gzipped by Cloudflare (JSON compresses about 8x), so
 2000 rows is about 30 KB on the wire next to the page's 38 KB of HTML. Under 0.1 s on LTE.
 
