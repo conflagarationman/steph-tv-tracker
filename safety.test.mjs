@@ -85,12 +85,14 @@ async function locked(local, stored, { pending = false, fail = false, fromStore 
   if (fromStore) localStorage.setItem('tv_view_copy', '1');
   if (onDisk) localStorage.setItem('p', JSON.stringify(onDisk));
   const out = { adopted: null, state: null };
+  const window = { addEventListener() {} };
   const ctx = run(between('const histKey=', 'function loadHistory') + between("const VIEW_COPY_KEY='tv_view_copy';", 'async function pushSync'), {
-    SYNC: { url: '/progress', key: 'k' }, HISTORY_CAP: 2000, PROGRESS_KEY: 'p', progress: local, loadProgress: () => onDisk, syncPending: pending, localStorage,
+    SYNC: { url: '/progress', key: 'k' }, HISTORY_CAP: 2000, PROGRESS_KEY: 'p', progress: local, overrides: local.overrides, loadProgress: () => onDisk || doc({}), syncPending: pending, localStorage, window, renderKeepingPosition() {},
     adoptProgress: d => { out.adopted = JSON.parse(JSON.stringify(d)); }, setSyncState: s => { out.state = s; },
     fetch: async () => { if (fail) throw new Error('offline'); return { ok: true, json: async () => stored }; }
   });
   await ctx.pullOnly();
+  if (ctx.progress !== local) out.tookFromDisk = ctx.progress.overrides === ctx.overrides && ctx.progress === onDisk;
   return out;
 }
 const doc = (overrides, more = {}) => ({ overrides, customShows: {}, history: [], dismissed: [], historyRemoved: [], ...more });
@@ -121,7 +123,17 @@ test('locked: a dismissed banner is kept without counting as unsaved', async () 
 
 test('locked: a tap saved by another open tab is seen and not overwritten', async () => {
   const same = doc({ 3: { ep: 9, updatedAt: T1 } });
-  assert.deepEqual(await locked(same, same, { onDisk: doc({ 3: { ep: 10, updatedAt: T2 } }) }), kept);
+  assert.deepEqual(await locked(same, same, { onDisk: doc({ 3: { ep: 10, updatedAt: T2 } }) }), { ...kept, tookFromDisk: true });
+  assert.deepEqual(await locked(same, same, { pending: true, onDisk: doc({ 3: { ep: 10, updatedAt: T2 } }) }), kept, 'a tap here is not thrown away for one there');
+  assert.deepEqual((await locked(same, same, { onDisk: { ...same, dismissed: ['1:2:3'] } })).adopted.dismissed, ['1:2:3']);
+});
+
+test('locked: with a full log, a missing recent row still counts and one that aged out does not', async () => {
+  const at = (i) => new Date(Date.parse(T2) - i * 6e4).toISOString();
+  const full = Array.from({ length: 2000 }, (_, i) => row(3, at(i)));
+  const stored = doc({}, { history: full });
+  assert.deepEqual(await locked(doc({}, { history: [row(4, at(0.5)), ...full] }), stored), kept);
+  assert.equal((await locked(doc({}, { history: [...full, row(4, at(5000))] }), stored)).state, '');
 });
 
 test('locked: a pending tap always counts; once backed up it no longer does', async () => {
