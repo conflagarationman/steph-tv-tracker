@@ -110,11 +110,15 @@ async function write(env, doc, sha, note) {
   return res;
 }
 
-// The same document apart from its save time? Key order is ignored: GitHub's copy and a merge can
-// list the same shows in a different order.
-const canon = (v) => (Array.isArray(v) ? v.map(canon)
-  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
-const contents = ({ updatedAt, ...rest }) => JSON.stringify(canon(rest));
+// Equal JSON values? Key order is ignored: GitHub's copy and a merge can list the same shows in a
+// different order. Stops at the first difference and builds nothing, because the free plan gives a
+// request 10 ms of CPU and a full history has 2,000 rows (numbers: docs/history-limit-plan.md).
+function same(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
+}
 
 // Read-merge-write against a sha. If another device committed in between, GitHub rejects
 // the write and we start over from its version — the merge is what makes that safe to
@@ -126,7 +130,7 @@ async function syncWithRetry(env, incoming, attempts = 4) {
     const merged = pruneTombstones(merge(cleanDoc(incoming, doc), doc));
     // Opening the page sends her copy even when nothing changed (71% of saves up to 2026-12-23).
     // There is nothing to store then, so answer with what is stored and skip the commit.
-    if (sha && !corrupt && contents(merged) === contents(doc)) return { ...merged, updatedAt: doc.updatedAt ?? merged.updatedAt };
+    if (sha && !corrupt && same({ ...merged, updatedAt: doc.updatedAt }, { updatedAt: undefined, ...doc })) return doc;
     const note = `${Object.keys(merged.overrides).length} shows` +
       (corrupt ? `; replaced unreadable ${FILE}, previous version is in this branch's history` : '');
     const res = await write(env, merged, sha, note);

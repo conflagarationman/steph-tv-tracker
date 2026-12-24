@@ -94,6 +94,26 @@ test('a bad value on a newer record keeps the stored one instead of wiping it', 
   assert.deepEqual(stored, good(), 'the stored copy is not modified');
 });
 
+test('a record with a broken time never beats the stored one, live or removed', () => {
+  for (const stored of [{ overrides: { 3: { ep: 5, updatedAt: T1 } } }, { overrides: { 3: { __deleted: true, updatedAt: T1 } } }]) {
+    const sent = { overrides: { 3: { ep: 1, updatedAt: HTML } } };
+    assert.deepEqual(merge(cleanDoc(sent, stored), stored).overrides[3], stored.overrides[3]);
+  }
+});
+
+test('a show she added needs a title, from the device or from the store', () => {
+  const sent = { customShows: { 77: { id: 77, t: HTML.repeat(20), updatedAt: '2026-08-01T00:00:00.000Z' }, 78: { __deleted: true, updatedAt: T1 } } };
+  assert.deepEqual(Object.keys(cleanDoc(sent).customShows), ['78']);
+  const stored = { customShows: { 77: { id: 77, t: 'Real', updatedAt: T1 } } };
+  assert.equal(merge(cleanDoc(sent, stored), stored).customShows[77].t, 'Real');
+});
+
+test('streaming names and link survive a bad update', () => {
+  const stored = good(), sent = good();
+  sent.customShows[1784868196939].tmdb.meta.watch = { on: HTML, link: 'javascript:alert(1)' };
+  assert.deepEqual(cleanDoc(sent, stored).customShows, good().customShows);
+});
+
 test('a stored value that is itself bad is not brought back', () => {
   const out = cleanDoc({ overrides: { 3: { ep: HTML, updatedAt: T1 } } }, { overrides: { 3: { ep: HTML } } });
   assert.deepEqual(out.overrides[3], { updatedAt: T1 });
@@ -102,8 +122,14 @@ test('a stored value that is itself bad is not brought back', () => {
 test('counts are whole and not negative, months are real, dates exist', () => {
   const bad = { season: -1, ep: 2.5, epsWatched: 1e9, cy: -2026, cm: 12, lastWatched: '2026-13-01', updatedAt: '2026-07-99T11:00:00.000Z' };
   assert.deepEqual(cleanDoc({ overrides: { 3: bad } }).overrides[3], {});
-  const edge = { season: 0, ep: 0, epsWatched: 0, cy: 2026, cm: 0, lastWatched: '2024-02-29' };
+  const edge = { season: 0, ep: 0, epsWatched: 0, cy: 2026, cm: 0, lastWatched: '2024-02-29', start: '2026-12-31', queued: '2026-04-30' };
   assert.deepEqual(cleanDoc({ overrides: { 3: edge } }).overrides[3], edge);
+});
+
+test('dates that do not exist are refused', () => {
+  for (const d of ['2026-02-30', '2026-02-29', '2026-04-31', '2026-00-10', '2026-01-00', '2026-13-01']) {
+    assert.deepEqual(cleanDoc({ overrides: { 3: { lastWatched: d, updatedAt: `${d}T10:00:00.000Z` } } }).overrides[3], {}, d);
+  }
 });
 
 test('an object where text belongs can not crash the check', () => {
