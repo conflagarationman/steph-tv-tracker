@@ -174,7 +174,11 @@ async function main() {
     getJson(`${CFG.raw}/main/tmdb-map.json`),
     getJson(CFG.worker.replace(/\/autolog$/, '/progress'), { 'X-Sync-Key': CFG.syncKey })
   ]);
-  if (!Array.isArray(shows) || !progress || typeof progress.customShows !== 'object') throw new Error('the tracker data came back incomplete');
+  // The Worker answers with an empty record, without updatedAt, if the stored file is missing.
+  const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!Array.isArray(shows) || !shows.length || !isMap(tmdbMap) || !isMap(progress) || !progress.updatedAt || !isMap(progress.overrides) || !isMap(progress.customShows)) {
+    throw new Error('the tracker data came back incomplete');
+  }
   const index = trackerIndex({ shows, tmdbMap, progress });
   const { plays, bases, skipped, keys } = toPlays(items, series, index, { now, since, seen: state.seen || {} });
 

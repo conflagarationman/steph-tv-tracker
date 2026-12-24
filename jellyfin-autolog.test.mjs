@@ -114,7 +114,8 @@ test('old handled keys are pruned', () => {
 
 // ---- a whole run against stub servers: what is remembered when something is down ------------
 // Runs the real script as the timer does, with its own HOME, so nothing on this machine is touched.
-async function wholeRun({ progress: progressReply, state, played = true }) {
+const stored = { version: 1, updatedAt: '2026-12-08T04:16:40.211Z', history: [], ...progress };
+async function wholeRun({ progress: progressReply = [stored, 200], map = [tmdbMap, 200], state, played = true }) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'autolog-'));
   const keys = path.join(home, '.config/steph-tv-autolog'), stateFile = path.join(home, '.local/state/steph-tv-autolog/seen.json');
   fs.mkdirSync(keys, { recursive: true });
@@ -130,7 +131,7 @@ async function wholeRun({ progress: progressReply, state, played = true }) {
     if (url.pathname === '/Items' && url.searchParams.get('Ids')) return reply({ Items: [{ Id: 'sEY', ProviderIds: { Tmdb: '313630' } }] });
     if (url.pathname === '/Items') return reply({ Items: played ? [ep('e5', 'sEY', 'Eternally Yours', 1, 5, ended)] : [] });
     if (url.pathname === '/main/shows.json') return reply(shows);
-    if (url.pathname === '/main/tmdb-map.json') return reply(tmdbMap);
+    if (url.pathname === '/main/tmdb-map.json') return reply(...map);
     if (url.pathname === '/progress') return reply(...progressReply);
     if (url.pathname === '/autolog') { let b = ''; req.on('data', (c) => { b += c; }); return req.on('end', () => { sent.push(JSON.parse(b)); reply({ applied: [], skipped: [] }); }); }
     reply({}, 404);
@@ -146,23 +147,31 @@ async function wholeRun({ progress: progressReply, state, played = true }) {
   return { code, asked, sent, after };
 }
 
-test('her progress is unreachable: the run fails, remembers nothing, and the next run sends the episode', async () => {
-  for (const bad of [[{ error: 'down' }, 502], [{ error: 'busy' }, 429], [{}, 200]]) {
-    const run = await wholeRun({ progress: bad });
-    assert.equal(run.code, 1);
-    assert.equal(run.sent.length, 0);
-    assert.equal(run.after, null, 'an unsent episode must not be marked as handled');
+const before = { since: '2026-11-08T00:00:00.000Z', seen: { 'old@x': Date.now() }, lastRun: '2026-12-08T00:00:00.000Z' };
+
+test('anything missing or broken ends the run and leaves its memory exactly as it was', async () => {
+  const empty = { version: 1, overrides: {}, customShows: {}, history: [], dismissed: [], historyRemoved: [] };
+  for (const bad of [
+    { progress: [{ error: 'down' }, 502] }, { progress: [{ error: 'busy' }, 429] }, { progress: [{}, 200] }, { progress: [null, 200] },
+    { progress: [empty, 200] }, { progress: [{ ...stored, customShows: null }, 200] }, { progress: [{ ...stored, customShows: [] }, 200] }, { progress: [{ ...stored, overrides: null }, 200] },
+    { map: [{ error: 'down' }, 500] }, { map: [null, 200] }, { map: [[], 200] }
+  ]) {
+    const run = await wholeRun({ ...bad, state: before });
+    assert.deepEqual([run.code, run.sent, run.after], [1, [], before], JSON.stringify(bad));
   }
-  const next = await wholeRun({ progress: [progress, 200] });
-  assert.equal(next.code, 0);
-  assert.deepEqual(next.sent[0].plays.map((p) => [p.id, p.season, p.ep]), [[EY, 1, 5]]);
-  assert.equal(Object.keys(next.after.seen).length, 1);
+});
+
+test('the next run sends the episode and remembers it next to the old ones', async () => {
+  const run = await wholeRun({ state: before });
+  assert.equal(run.code, 0);
+  assert.deepEqual(run.sent[0].plays.map((p) => [p.id, p.season, p.ep]), [[EY, 1, 5]]);
+  assert.equal(Object.keys(run.after.seen).length, 2);
+  assert.ok('old@x' in run.after.seen);
 });
 
 test('nothing new: her tracker is not downloaded and the memory is left alone', async () => {
-  const state = { since: '2026-11-08T00:00:00.000Z', seen: { 'old@x': 1 } };
-  const run = await wholeRun({ progress: [progress, 200], state, played: null });
+  const run = await wholeRun({ state: before, played: false });
   assert.equal(run.code, 0);
   assert.deepEqual(run.asked, ['/Users', '/Items']);
-  assert.deepEqual(run.after, state);
+  assert.deepEqual(run.after, before);
 });
