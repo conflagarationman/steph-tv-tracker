@@ -666,9 +666,12 @@ let overrides=progress.overrides;
 let lastLocalEdit=0,syncPending=false;
 // Her progress matters more than cached episode titles: if this device's storage is full, drop the
 // titles (they are fetched again when she opens a show) and try once more.
+// If that fails too, the page must not say the change is safe on this device (setSyncState).
+let onDevice=true;
 function storeProgress(){
   const put=()=>localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress));
-  try{ put(); }catch(e){ try{ localStorage.removeItem('tvtracker-ep-titles'); put(); }catch(e2){} }
+  onDevice=true;
+  try{ put(); }catch(e){ try{ localStorage.removeItem('tvtracker-ep-titles'); put(); }catch(e2){ onDevice=false; } }
 }
 function saveProgress(){
   progress.overrides=overrides;
@@ -680,8 +683,8 @@ function saveProgress(){
   queueSync();
 }
 
-// The id is written into buttons, so a record whose id isn't a plain number is left out.
-function loadCustomShows(){ return Object.values(progress.customShows).filter(g=>isLive(g)&&Number.isSafeInteger(g.id)); }
+// The id is written into buttons and every card needs a title, so a record without them is left out.
+function loadCustomShows(){ return Object.values(progress.customShows).filter(g=>isLive(g)&&Number.isSafeInteger(g.id)&&typeof g.t==='string'&&g.t); }
 // A show she adds herself isn't in shows.json, so the nightly TMDB batch job never refreshes
 // its posters/episode-counts/show-meta (only its calendar). enrichCustomShow() fetches the same
 // shape of data once and caches it on the synced customShows entry; this copies it into the
@@ -746,7 +749,7 @@ function plainNumbers(g){
   return out;
 }
 function liveShows(){
-  const withOverride=g=>withHold(plainNumbers(isLive(overrides[g.id])?{...g,...overrides[g.id],id:g.id}:g));
+  const withOverride=g=>withHold(plainNumbers(isLive(overrides[g.id])?{...g,...overrides[g.id],id:g.id,t:g.t}:g));
   return [...SH.map(withOverride), ...loadCustomShows().map(withOverride)];
 }
 function todayStr(){
@@ -1861,7 +1864,7 @@ function unwatchedReleases(shows=liveShows()){
     const m=SHOW_META[g.id];
     if(!m||!m.lastAired||g.season==null||g.ep==null) continue;
     const {season,ep,airDate}=m.lastAired;
-    if(season==null||ep==null) continue;
+    if(!Number.isFinite(season)||!Number.isFinite(ep)) continue;
     // Is the most recently aired episode ahead of where she is?
     const ahead=season>g.season||(season===g.season&&ep>g.ep);
     if(!ahead) continue;
@@ -1890,7 +1893,7 @@ function renderNewReleases(shows){
       `<button type="button" class="nr-link" data-fkey="nrgo-${r.id}" onclick="goToShow(${r.id})" aria-label="Go to ${esc(r.title)}">${esc(r.title)} — ${r.newSeason?`Season ${r.season}`:`S${r.season}·E${r.ep}`}${r.airDate?` (${fmtDateShort(r.airDate)})`:''}</button>`
     ).join('')}${fresh.length>8?`<em>+${fresh.length-8} more</em>`:''}</div>
   </div>
-  <button type="button" class="nr-dismiss" onclick='dismissReleases(${JSON.stringify(fresh.map(releaseKey))})'>Got it</button>`;
+  <button type="button" class="nr-dismiss" onclick="dismissReleases(${esc(JSON.stringify(fresh.map(releaseKey)))})">Got it</button>`;
 }
 
 // Banner line -> that show's card. Falls back step by step if it isn't on screen: a filter that hides
@@ -1968,9 +1971,12 @@ function setSyncState(s){
   const el=document.getElementById('sync-status');
   if(!el) return;
   if(!SYNC.url){ el.textContent=""; return; }
-  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device, will back up when online',viewonly:VIEW_ONLY_SITE?'Some changes made on this copy were never saved':'View only: changes stay on this device until it is unlocked'};
+  const label={saving:'Saving…',saved:'✓ Backed up',offline:'Saved on this device, will back up when online',
+    noread:"Offline: showing this device's last copy",full:'Not saved: this device is out of storage',
+    viewonly:VIEW_ONLY_SITE?'Changes made on this copy were not saved':'View only: changes stay on this device until it is unlocked'};
+  if(!onDevice&&(s==='offline'||s==='viewonly')) s='full';
   el.textContent=label[s]||'';
-  el.className='sync-status'+(s==='offline'||s==='viewonly'?' warn':'');
+  el.className='sync-status'+(['offline','viewonly','noread','full'].includes(s)?' warn':'');
 }
 // The Worker returns the merged truth; adopting it is how a second device (or a browser
 // whose storage was cleared) picks up everything it was missing.
@@ -1991,35 +1997,41 @@ function adoptProgress(merged){
 // VIEW_COPY_KEY marks a local copy that came from such a read, so it can't hold anything unsaved
 // (it can be newer than the stored copy only if that was rolled back by hand).
 const VIEW_COPY_KEY='tv_view_copy';
-// Does this device hold a change the stored copy doesn't have? Every action stamps the show it
-// touched, so comparing those stamps is enough. A removal of something the stored copy never had
-// (or has already forgotten) is not a change.
-function hasUnsaved(doc){
-  const newer=(mine,theirs)=>Object.entries(mine||{}).some(([id,v])=>{
-    const other=(theirs||{})[id];
+// Does `mine` hold a change the stored copy doesn't have, that is, would merging it in change a show
+// or the log? A removal of something the stored copy never had (or has already forgotten) is not one.
+function hasUnsaved(mine,doc){
+  const newer=(a,b)=>Object.entries(a||{}).some(([id,v])=>{
+    const other=(b||{})[id];
     if(!v) return false;
     if(!other) return !v.__deleted;
     return (Date.parse(v.updatedAt)||0)>(Date.parse(other.updatedAt)||0);
   });
-  return newer(progress.overrides,doc.overrides)||newer(progress.customShows,doc.customShows);
+  const rows=new Set((doc.history||[]).map(histKey)), gone=new Set(doc.historyRemoved||[]);
+  return newer(mine.overrides,doc.overrides)||newer(mine.customShows,doc.customShows)
+    // Not her rows: Jellyfin's give way to a tap (src), and past the cap the oldest ones drop off.
+    ||(rows.size<HISTORY_CAP&&(mine.history||[]).some(h=>!h.src&&!rows.has(histKey(h))&&!gone.has(histKey(h))))
+    ||(mine.historyRemoved||[]).some(k=>rows.has(k));
 }
 async function pullOnly(){
   if(!SYNC.url) return;
+  const fromStore=()=>{ try{ return localStorage.getItem(VIEW_COPY_KEY)==='1'||!localStorage.getItem(PROGRESS_KEY); }catch(e){ return false; } };
   try{
     const res=await fetch(SYNC.url,{headers:{'X-Sync-Key':SYNC.key}});
     if(!res.ok) throw new Error('read '+res.status);
     const doc=await res.json();
-    let fromStore=false;
-    try{ fromStore=localStorage.getItem(VIEW_COPY_KEY)==='1'; }catch(e){}
-    const unsaved=!!lastLocalEdit||(!fromStore&&hasUnsaved(doc));
+    // Another open tab may have saved a tap on this device since this one loaded, so look at what is
+    // stored as well as at what this tab holds. syncPending: a tap in this tab that hasn't been backed up.
+    const unsaved=syncPending||(!fromStore()&&(hasUnsaved(progress,doc)||hasUnsaved(loadProgress(),doc)));
     if(!unsaved){
-      adoptProgress(doc);   // re-renders
+      // "Got it" on a banner is kept either way: it is not worth a warning, or worth losing.
+      adoptProgress({...doc,dismissed:[...new Set([...(doc.dismissed||[]),...(progress.dismissed||[])])]});   // re-renders
       try{ localStorage.setItem(VIEW_COPY_KEY,'1'); }catch(e){}
     }
     setSyncState(unsaved?'viewonly':'');
   }catch(e){
     console.warn('read failed',e);
-    setSyncState(lastLocalEdit?'viewonly':'offline');
+    // Can't compare now. Only a copy known to come from the store is sure to hold nothing unsaved.
+    setSyncState(syncPending||!fromStore()?'viewonly':'noread');
   }
 }
 async function pushSync(background=false){
