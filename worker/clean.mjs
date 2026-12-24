@@ -13,7 +13,7 @@
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string';
-const ID = /^\d{1,15}$/;
+const ID = /^(0|[1-9]\d{0,14})$/;   // as Number prints it: "003" would be a second record for show 3
 // A date that exists. Date.parse alone turns February 30 into March 2.
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 function real(v) {
@@ -31,7 +31,7 @@ const flag = (v) => typeof v === 'boolean';
 const id = (v) => Number.isSafeInteger(v) && v >= 0;
 // Log labels and streaming names are looked up by name on the page; ones every object already has
 // ("constructor") would find something that isn't a label.
-const label = (max) => orNull((v) => text(max)(v) && !(v in {}));
+const label = (max) => orNull((v) => text(max)(v) && !(v in {}) && !(v.toLowerCase() in {}));
 const episode = orNull((v) => isObj(v) && count(9999)(v.season ?? null) && count(1e5)(v.ep ?? null) && day(v.airDate ?? null));
 
 const SHOW = {
@@ -81,7 +81,7 @@ function cleanShow(show, was) {
 
 const cleanShows = (map, was) => Object.fromEntries(Object.entries(isObj(map) ? map : {})
   // A removal mark that isn't true or false can't be read either way, so that record is not used.
-  .filter(([k, v]) => ID.test(k) && isObj(v) && flag(v.__deleted ?? false)).map(([k, v]) => {
+  .filter(([k, v]) => ID.test(k) && isObj(v) && (!Object.hasOwn(v, '__deleted') || flag(v.__deleted))).map(([k, v]) => {
     const show = cleanShow(v, isObj(was) ? was[k] : null);
     if (Object.hasOwn(show, 'id') && show.id !== Number(k)) show.id = Number(k);   // never another show's
     return [k, show];
