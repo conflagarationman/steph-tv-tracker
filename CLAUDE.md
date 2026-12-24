@@ -10,10 +10,50 @@ step, no dependencies, no framework. A push to `main` goes live in two places:
 - https://conflagarationman.github.io/steph-tv-tracker/ (GitHub Pages, ~30s) is a copy for looking.
   Nothing can be saved there, so its buttons point to the real page (`VIEW_ONLY_SITE` in `index.html`).
 
-**She uses the live site day to day.** Treat pushes to `main` as outward-facing — verified,
+**She uses the live site day to day.** Treat pushes to `main` as outward-facing: verified,
 low-risk fixes still wait for an explicit "push it," they don't go live just because they're
-correct. This file is reference material only; nothing here is secret, but the Worker's
+correct. That "push it" comes from Jonny, or from Steph herself for the page (next section). This file is reference material only; nothing here is secret, but the Worker's
 GitHub PAT and Cloudflare account are not documented beyond what's needed to work on the code.
+
+## When Steph is the one asking
+
+It's her tracker, so for anything on the page **her yes is enough**. You don't need Jonny. She isn't a
+programmer: use everyday words, ask one thing at a time, and never hand her a command to run.
+
+**She can change:** anything she sees. Looks, wording, buttons, order, a wrong poster or service, a new card,
+and bugs in how the page behaves (`index.html`, `tonight.*`, `calendar.js`, `season.js`, `westley.js`,
+`tvlogic.js`, `wrapped.*`).
+
+1. Ask what she tapped and what she expected, or ask for a screenshot. Then make it happen yourself, on a local
+   copy with made-up progress (`scripts/safety.browser.mjs` shows how). Never on the live site: it is her data.
+2. Fix it on a branch, with a test that fails without the fix. Run everything under "Tests".
+3. Show her a before and after picture at phone size (390 px wide), made with the made-up progress.
+4. Open a pull request and wait for **Tests** to turn green. Red means it doesn't ship, however small it looks.
+5. Ask: "Want me to put it on your page?" Merge only on her yes, with a normal merge. Tell her it shows up within
+   about 10 minutes, after she closes and reopens the page.
+6. **"Undo it"** means: revert that merge in a new pull request, the same way. Her watched episodes are kept
+   somewhere else, so undoing a page change never loses them.
+
+**Leave these to Jonny's Claude**, even if the fix looks easy. The `jonny-only-files` check stops them:
+
+- `worker/` and `family-auth.js`: saving and Face ID. The Worker doesn't go live from this repo, so a change here
+  would do nothing or make the two halves disagree. `family-auth.js` and `worker/auth.mjs` must also stay
+  identical to the copies in game-tracker, or every family page stops updating.
+- `shows.json`, `.github/`, and the Jellyfin auto-log files in `scripts/`.
+- The `data` branch: that's everything she has marked. Never push to it, reset it or delete it. No check can stop
+  this one, so it's on you.
+- What a saved show looks like (`progress.json` below): the Worker and the Home Hub read it too.
+- Never force-push or rewrite history on `main`.
+
+For those, open an issue titled "For Jonny: ..." with what she saw, when, and what you found. Tell her plainly
+that this one needs Jonny.
+
+**"It isn't saving":** her taps stay on her phone and the page keeps trying, so nothing is lost while the page
+stays installed. She should not clear Safari's website data or delete the page. Check that she's on the
+family-holocron address (the github.io copy can't save) and that Face ID went through, then open the issue.
+
+This repo is public. No names of the kids, addresses or other private things in code, commits, pull requests,
+issues or pictures.
 
 ## Layout
 
@@ -224,7 +264,9 @@ node scripts/westley.browser.mjs   # needs playwright; see the file's header
 node scripts/wrapped.browser.mjs   # needs playwright; every Wrapped card at 390/360/1280px
 cd worker && npm test     # merge, clean, index, autolog and auth tests
 ```
-No token or network needed for any of them.
+No token or network needed for any of them. `.github/workflows/tests.yml` runs all of them, browser checks
+included, on every pull request and every push to `main`. (Commits by the nightly tv-tracker-bot don't trigger it:
+they only touch the JSON it refreshes.)
 
 ## Known state as of 2026-09-23
 

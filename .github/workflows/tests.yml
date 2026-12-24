@@ -1,0 +1,57 @@
+name: Tests
+
+# Runs on every proposed change, so a change can be judged before it reaches Steph's page.
+# No secrets, no live site, no real data: the browser checks serve this folder with a stand-in for the Worker.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Page tests
+        run: node --test *.test.mjs
+      - name: Saving tests
+        run: cd worker && npm test
+      - name: Get a browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Open the page in a real browser
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright/index.mjs
+        run: |
+          bad=0
+          for s in scripts/*.browser.mjs; do
+            echo "::group::$s"; node "$s" || { bad=1; echo "::error::$s failed"; }; echo "::endgroup::"
+          done
+          exit $bad
+
+  # Steph's Claude can change everything she sees. These few files can stop every family page from updating, or
+  # lose what she has marked as watched, so a change to them by anyone but Jonny stops here. See CLAUDE.md.
+  jonny-only-files:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No changes to the files only Jonny's Claude should touch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/jonny-only-files.sh "$BASE" "$HEAD"
