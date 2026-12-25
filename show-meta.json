@@ -259,7 +259,8 @@
     "watch": {
       "on": [
         "Netflix",
-        "Netflix Standard with Ads"
+        "Netflix Standard with Ads",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/69017-one-day-at-a-time/watch?locale=US"
     }
@@ -324,7 +325,8 @@
         "Philo",
         "AMC+ Roku Premium Channel",
         "YouTube TV",
-        "Netflix Standard with Ads"
+        "Netflix Standard with Ads",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/1402-the-walking-dead/watch?locale=US"
     }
@@ -497,6 +499,7 @@
       "on": [
         "Amazon Prime Video",
         "Amazon Prime Video with Ads",
+        "Sling TV",
         "Fawesome",
         "Xumo Play"
       ],
@@ -1113,7 +1116,8 @@
         "AMC+ Roku Premium Channel",
         "AMC+",
         "Spectrum On Demand",
-        "Netflix Standard with Ads"
+        "Netflix Standard with Ads",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/128904-dark-winds/watch?locale=US"
     }
@@ -1269,12 +1273,12 @@
         "fuboTV",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
-        "Philo",
         "Paramount Plus Apple TV channel",
         "Paramount+ Amazon Channel",
         "YouTube TV",
         "Paramount+ Roku Premium Channel",
-        "Netflix Standard with Ads"
+        "Netflix Standard with Ads",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/4614-ncis/watch?locale=US"
     }
@@ -1533,7 +1537,8 @@
     "watch": {
       "on": [
         "Peacock Premium",
-        "Peacock Premium Plus"
+        "Peacock Premium Plus",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/68106-kim-s-convenience/watch?locale=US"
     }
@@ -2503,6 +2508,7 @@
         "AMC+",
         "Spectrum On Demand",
         "The Roku Channel",
+        "Sling TV",
         "Plex"
       ],
       "link": "https://www.themoviedb.org/tv/57276-turn-washington-s-spies/watch?locale=US"
@@ -2605,7 +2611,7 @@
     }
   },
   "162": {
-    "status": "Returning Series",
+    "status": "Canceled",
     "lastAired": {
       "season": 2,
       "ep": 7,
@@ -3253,7 +3259,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -3342,7 +3347,7 @@
     }
   },
   "207": {
-    "status": "Returning Series",
+    "status": "Canceled",
     "lastAired": {
       "season": 3,
       "ep": 10,
@@ -4296,7 +4301,8 @@
         "Starz Apple TV channel",
         "Starz Roku Premium Channel",
         "Howdy Amazon Channel",
-        "The Roku Channel"
+        "The Roku Channel",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/57092-the-white-queen/watch?locale=US"
     }
@@ -4377,7 +4383,8 @@
         "Paramount Plus Apple TV channel",
         "Paramount+ Amazon Channel",
         "Paramount+ Roku Premium Channel",
-        "The Roku Channel"
+        "The Roku Channel",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/67133-macgyver/watch?locale=US"
     }
@@ -5012,15 +5019,11 @@
   "311": {
     "status": "Ended",
     "lastAired": {
-      "season": 5,
-      "ep": 10,
-      "airDate": "2025-12-18"
-    },
-    "nextAir": {
       "season": 6,
-      "ep": 1,
+      "ep": 10,
       "airDate": "2026-12-24"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
@@ -5469,6 +5472,7 @@
         "AMC+",
         "Spectrum On Demand",
         "The Roku Channel",
+        "Sling TV",
         "Plex"
       ],
       "link": "https://www.themoviedb.org/tv/99652-kevin-can-f-k-himself/watch?locale=US"
