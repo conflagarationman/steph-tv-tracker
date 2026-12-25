@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T05:14:14.726Z",
+  "updatedAt": "2026-12-25T05:41:42.972Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -89,11 +89,11 @@
     },
     "127": {
       "season": 7,
-      "ep": 1,
-      "epsWatched": 31,
-      "lastWatched": "2026-12-20",
+      "ep": 2,
+      "epsWatched": 32,
+      "lastWatched": "2026-12-24",
       "dormant": false,
-      "updatedAt": "2026-12-21T04:26:34.480Z"
+      "updatedAt": "2026-12-25T05:41:39.681Z"
     },
     "137": {
       "ep": 7,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 127,
+      "title": "My Next Guest Needs No Introduction With David Letterman",
+      "action": "watched",
+      "season": 7,
+      "ep": 2,
+      "at": "2026-12-25T05:41:39.677Z"
+    },
     {
       "id": 63,
       "title": "Only Murders in the Building",
