@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T16:16:20.135Z",
+  "updatedAt": "2026-12-25T05:14:14.726Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -58,11 +58,11 @@
     },
     "63": {
       "season": 6,
-      "ep": 4,
-      "epsWatched": 54,
+      "ep": 5,
+      "epsWatched": 55,
       "lastWatched": "2026-12-24",
       "dormant": false,
-      "updatedAt": "2026-12-24T06:28:08.948Z"
+      "updatedAt": "2026-12-25T05:14:12.482Z"
     },
     "86": {
       "ep": 1,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 63,
+      "title": "Only Murders in the Building",
+      "action": "watched",
+      "season": 6,
+      "ep": 5,
+      "at": "2026-12-25T05:14:12.482Z"
+    },
     {
       "id": 337,
       "title": "Animal Control",
