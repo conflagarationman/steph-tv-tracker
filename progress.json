@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T05:13:55.746Z",
+  "updatedAt": "2026-12-27T05:53:59.706Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -328,11 +328,11 @@
     },
     "1784868196939": {
       "season": 2,
-      "ep": 1,
-      "epsWatched": 10,
-      "lastWatched": "2026-09-17",
+      "ep": 2,
+      "epsWatched": 11,
+      "lastWatched": "2026-12-26",
       "dormant": false,
-      "updatedAt": "2026-09-18T02:17:17.152Z"
+      "updatedAt": "2026-12-27T05:53:57.676Z"
     },
     "1792244655056": {
       "season": 1,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 1784868196939,
+      "title": "Your Friends and Neighbors",
+      "action": "watched",
+      "season": 2,
+      "ep": 2,
+      "at": "2026-12-27T05:53:57.675Z"
+    },
     {
       "id": 127,
       "title": "My Next Guest Needs No Introduction With David Letterman",
