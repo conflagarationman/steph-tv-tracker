@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T04:22:39.084Z",
+  "updatedAt": "2026-12-27T05:13:55.746Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -89,11 +89,11 @@
     },
     "127": {
       "season": 7,
-      "ep": 3,
-      "epsWatched": 33,
+      "ep": 4,
+      "epsWatched": 34,
       "lastWatched": "2026-12-26",
       "dormant": false,
-      "updatedAt": "2026-12-27T04:22:37.325Z"
+      "updatedAt": "2026-12-27T05:13:53.022Z"
     },
     "137": {
       "ep": 7,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 127,
+      "title": "My Next Guest Needs No Introduction With David Letterman",
+      "action": "watched",
+      "season": 7,
+      "ep": 4,
+      "at": "2026-12-27T05:13:53.021Z"
+    },
     {
       "id": 127,
       "title": "My Next Guest Needs No Introduction With David Letterman",
