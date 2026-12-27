@@ -1273,6 +1273,7 @@
         "fuboTV",
         "Paramount Plus Premium",
         "Paramount Plus Essential",
+        "Philo",
         "Paramount Plus Apple TV channel",
         "Paramount+ Amazon Channel",
         "YouTube TV",
@@ -2438,7 +2439,6 @@
     "nextAir": null,
     "watch": {
       "on": [
-        "Philo",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -3163,7 +3163,8 @@
         "YouTube TV",
         "NBC",
         "Amazon Prime Video with Ads",
-        "Peacock Premium Plus"
+        "Peacock Premium Plus",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/1667-saturday-night-live/watch?locale=US"
     }
