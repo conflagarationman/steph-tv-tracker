@@ -3163,8 +3163,7 @@
         "YouTube TV",
         "NBC",
         "Amazon Prime Video with Ads",
-        "Peacock Premium Plus",
-        "Sling TV"
+        "Peacock Premium Plus"
       ],
       "link": "https://www.themoviedb.org/tv/1667-saturday-night-live/watch?locale=US"
     }
@@ -3260,6 +3259,7 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
+        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
@@ -5420,14 +5420,10 @@
     "status": "Returning Series",
     "lastAired": {
       "season": 5,
-      "ep": 11,
-      "airDate": "2026-12-20"
-    },
-    "nextAir": {
-      "season": 5,
       "ep": 12,
       "airDate": "2026-12-27"
     },
+    "nextAir": null,
     "watch": {
       "on": [
         "Netflix",
