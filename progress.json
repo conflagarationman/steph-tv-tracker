@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T05:53:59.706Z",
+  "updatedAt": "2026-12-30T03:14:31.542Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -312,11 +312,11 @@
     },
     "337": {
       "season": 5,
-      "ep": 11,
-      "epsWatched": 54,
-      "lastWatched": "2026-12-24",
+      "ep": 12,
+      "epsWatched": 55,
+      "lastWatched": "2026-12-29",
       "dormant": false,
-      "updatedAt": "2026-12-24T16:16:18.380Z"
+      "updatedAt": "2026-12-30T03:14:29.813Z"
     },
     "1784868238318": {
       "season": 2,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 337,
+      "title": "Animal Control",
+      "action": "watched",
+      "season": 5,
+      "ep": 12,
+      "at": "2026-12-30T03:14:29.813Z"
+    },
     {
       "id": 1784868196939,
       "title": "Your Friends and Neighbors",
