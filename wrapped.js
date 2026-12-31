@@ -195,6 +195,9 @@ var WrappedTV = (function () {
     eps.forEach(function (x) { watchedIds[x.h.id] = 1; });
     all.forEach(function (g) { if (String(g.lastWatched || '').slice(0, 4) === String(year)) watchedIds[g.id] = 1; });
     var showCount = Object.keys(watchedIds).length;
+    // The same shows as a list, most episodes first: the posters behind the cards.
+    var watched = Object.keys(watchedIds).map(function (id) { return { id: byId[id] ? byId[id].id : id, t: title(id), eps: perShow[id] ? perShow[id].eps : 0 }; })
+      .sort(function (a, b) { return b.eps - a.eps || String(a.t).localeCompare(String(b.t)); });
 
     // Finished: archived with this year's stamp, or a 'finished' row this year.
     var finished = {}, fin = [];
@@ -275,7 +278,7 @@ var WrappedTV = (function () {
     var stats = {
       year: year, through: eps.length ? eps[eps.length - 1].l.date : null, logStart: LOG_START,
       episodes: total, hours: Math.round(hours), hrsPerEp: hrsPerEp, loggedEpisodes: eps.length,
-      months: months, busiest: busiest, topShows: top.slice(0, 5), showCount: showCount,
+      months: months, busiest: busiest, topShows: top.slice(0, 5), showCount: showCount, watched: watched,
       finished: fin, started: started, binge: binge, streak: streak, clock: clock,
       services: svcList, waiting: waiting,
       lifetime: { hours: Math.round(LIFETIME.hours + loggedHours), since: LIFETIME.since }

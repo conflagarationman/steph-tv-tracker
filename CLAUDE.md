@@ -124,11 +124,14 @@ overview never appears. His look and what he has reacted to live in this browser
 ## TV Tracker Wrapped (`wrapped.html`)
 
 `wrapped.html` + `wrapped.js` (DOM-free, `node wrapped.test.mjs`) are Steph's year in review: story
-cards (gift box, episodes, month chart, top show, binge, streak, prime time, services, finished, caught
+cards (a fan of her top five, episodes, month chart, top show, binge, streak, prime time, services, finished, caught
 up, a Westley persona, all-time hours, and a note from Jonny, `NOTE`/`?from=` at the top of the page's
 script), a summary page (`?cards=0`) and a hand-drawn 1080x1920 share image (no posters on the canvas, so
 it never taints). Shipped 2026-12-06; unlinked from `index.html`, Jonny sends her the link.
 
+- **Real posters.** `pic()` draws a show's TMDB poster (w154; w500 for the big ones) over its first letter,
+  `back()` puts one poster blurred, or a wall of `s.watched`, behind each card, and `LOGOS` holds TMDB's app
+  icon per service (a service without one shows its name). Posters stay out of the share image's canvas.
 - **Read only.** It reads this browser's `tvtracker-progress` and the Worker's `GET /progress`, merges them
   like the Worker does, and never POSTs.
 - **Two sources, one seam.** Jan to mid-July 2026 is TV Time's monthly counters (`PACE`, the same numbers

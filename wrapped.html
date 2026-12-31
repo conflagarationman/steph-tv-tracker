@@ -18,6 +18,7 @@ html,body{background:var(--bg);color:var(--text);font-family:'Nunito Sans',sans-
 h1,h2,.big,.num{font-family:'Poppins',sans-serif;}
 button{font:inherit;cursor:pointer;}
 .westley-sprite{image-rendering:pixelated;display:block;}
+.card .westley-sprite{filter:drop-shadow(0 0 1px rgba(255,255,255,.55)) drop-shadow(0 0 18px rgba(255,255,255,.22));}
 
 /* ---------- Story (full screen, one card at a time) ---------- */
 #story{position:fixed;inset:0;z-index:10;display:none;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;}
@@ -32,7 +33,7 @@ button{font:inherit;cursor:pointer;}
 .card .big{font-size:clamp(3.2rem,17vw,6.5rem);font-weight:800;line-height:1;letter-spacing:-.03em;}
 .card h2{font-size:clamp(1.5rem,6.4vw,2.4rem);font-weight:800;line-height:1.15;max-width:640px;}
 .card p{font-size:clamp(1rem,4.2vw,1.2rem);color:rgba(255,255,255,.88);max-width:520px;line-height:1.45;}
-.card .small{font-size:.78rem;color:rgba(255,255,255,.62);max-width:460px;}
+.card .small{font-size:.82rem;color:rgba(255,255,255,.75);max-width:460px;}
 .rise{animation:rise .6s .15s ease both;}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .bars{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(56px + env(safe-area-inset-right));display:flex;gap:4px;z-index:3;}
@@ -44,30 +45,48 @@ button{font:inherit;cursor:pointer;}
 .tapnote{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:.75rem;color:rgba(255,255,255,.6);pointer-events:none;}
 
 /* card parts */
-.gift{font-size:4.5rem;animation:wob 2.4s ease-in-out infinite;}
-@keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+/* The real posters behind a card: one show blurred, or a tilted wall of everything she watched.
+   Dark enough that the words read over even a white poster. */
+.back{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;}
+.card{isolation:isolate;}
+.back>img{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(22px) saturate(1.3) brightness(.6);opacity:.7;}
+.back .wall{position:absolute;inset:-14% -22%;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-content:start;transform:rotate(-8deg);opacity:.5;filter:brightness(.6);}
+.back:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,11,18,.35),rgba(10,11,18,.4) 40%,rgba(10,11,18,.78));}
+.pic{position:relative;aspect-ratio:2/3;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font:800 1.4rem Poppins,sans-serif;color:rgba(255,255,255,.6);flex:none;}
+.pic i{font-style:normal;}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.fan{display:flex;justify-content:center;padding:18px 0 26px;}
+.fan .pic{width:min(20vw,120px);margin:0 -2.4%;box-shadow:0 14px 30px rgba(0,0,0,.6);}
+.fan .pic:nth-child(1){transform:rotate(-11deg) translateY(12px)}.fan .pic:nth-child(2){transform:rotate(-5deg);z-index:1}.fan .pic:nth-child(3){transform:scale(1.12);z-index:2}
+.fan .pic:nth-child(4){transform:rotate(5deg);z-index:1}.fan .pic:nth-child(5){transform:rotate(11deg) translateY(12px)}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(100%,480px);}
+.shelf figure{width:var(--w,76px);display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600;line-height:1.2;}
+.shelf .pic{width:100%;box-shadow:0 8px 20px rgba(0,0,0,.45);}
 .speech{background:#fff;color:var(--ink);border-radius:16px;padding:10px 16px;font-weight:700;position:relative;max-width:300px;}
 .speech:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff;}
 .chart{display:flex;align-items:flex-end;gap:5px;height:150px;width:min(100%,520px);}
 .chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:.62rem;color:rgba(255,255,255,.75);}
+.chart div{position:relative;padding-bottom:16px;}
+.chart div s{position:absolute;bottom:0;text-decoration:none;white-space:nowrap;font-size:.72rem;}
 .chart b{display:block;width:100%;border-radius:4px 4px 0 0;background:rgba(255,255,255,.35);min-height:2px;}
 .chart .hi b{background:var(--yellow);}
-.poster{width:min(46vw,190px);aspect-ratio:2/3;border-radius:12px;background:rgba(255,255,255,.12) center/cover no-repeat;box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:800 3rem Poppins,sans-serif;color:rgba(255,255,255,.5);}
+.pic.big{width:min(52vw,34vh,230px);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.6);font-size:3rem;}
 ol.rank{list-style:none;display:flex;flex-direction:column;gap:6px;width:min(100%,380px);text-align:left;}
-ol.rank li{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 12px;font-weight:600;}
+ol.rank li{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.35);border-radius:10px;padding:6px 12px 6px 8px;font-weight:600;}
+ol.rank .pic{width:44px;border-radius:5px;}
 ol.rank li b{font-family:Poppins,sans-serif;width:1.2em;color:var(--yellow);}
-ol.rank li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ol.rank li>span{flex:1;min-width:0;line-height:1.25;}
 ol.rank li em{font-style:normal;color:rgba(255,255,255,.7);font-size:.85rem;}
-.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;}
-.chips span{background:rgba(0,0,0,.22);border-radius:999px;padding:5px 12px;font-size:.85rem;font-weight:600;}
 .svc{display:flex;flex-direction:column;gap:6px;width:min(100%,420px);}
 .svc div{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;text-align:left;}
-.svc div span{width:92px;flex:none;}
-.svc div i{height:14px;border-radius:7px;background:rgba(255,255,255,.85);}
+.svc .logo{width:40px;height:40px;border-radius:10px;flex:none;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.4);}
+.svc div span{width:40px;flex:none;line-height:1.1;overflow-wrap:anywhere;}
+.svc div i{height:16px;border-radius:7px;background:rgba(255,255,255,.85);}
 .svc div:first-child i{background:var(--yellow);}
 .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
 .btn{border:0;border-radius:999px;padding:12px 20px;font-weight:700;background:#fff;color:var(--ink);min-height:44px;}
 .btn.ghost{background:rgba(255,255,255,.16);color:#fff;}
+.btn.go{background:#ffc72c;text-decoration:none;}
 .note{font-size:clamp(1.05rem,4.6vw,1.3rem);line-height:1.5;max-width:520px;font-style:italic;}
 
 /* ---------- Summary page ---------- */
@@ -80,6 +99,13 @@ main{max-width:860px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top))
 .tile .num{font-size:2rem;font-weight:800;color:var(--yellow);line-height:1.1;}
 .tile .lbl{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;}
 .tile p{color:var(--muted);font-size:.9rem;margin-top:4px;}
+.tile.art{display:flex;gap:14px;align-items:center;}
+.tile.art>div:last-child{min-width:0;}
+.tile.art .num{font-size:1.5rem;overflow-wrap:anywhere;}
+.tile .pic{width:64px;}
+.tile .logo{width:64px;height:64px;border-radius:14px;flex:none;}
+.lbl2{font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:24px 0 10px;}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;}
 .foot{margin-top:24px;color:var(--dim);font-size:.78rem;text-align:center;line-height:1.5;}
 #msg{padding:40px 16px;text-align:center;color:var(--muted);}
 </style>
@@ -134,103 +160,120 @@ async function load(){
   buildCards();
   if(qs.get('cards') !== '0') openStory(0);
 }
-function posterUrl(id){
+const TMDB = 'https://image.tmdb.org/t/p/';
+function posterUrl(id, size){
   const p = POSTERS[id] || (SHOWS_BY_ID[id] && SHOWS_BY_ID[id].tmdb && SHOWS_BY_ID[id].tmdb.poster);
-  return p ? 'https://image.tmdb.org/t/p/w342' + p : null;
+  return p ? TMDB + (size||'w154') + p : null;
 }
-function posterEl(id, t){
-  const u = posterUrl(id);
-  const letter = (String(t).match(/[A-Za-z0-9]/)||['#'])[0].toUpperCase();
-  return `<div class="poster rise" ${u?`style="background-image:url('${esc(u)}')"`:''}>${u?'':esc(letter)}</div>`;
+// A show's poster over its first letter, so a missing or failed picture still leaves something.
+function pic(g, cls){
+  const big = /big/.test(cls||''), u = posterUrl(g.id, big ? 'w500' : 'w154');
+  const letter = (String(g.t).match(/[A-Za-z0-9]/)||['#'])[0].toUpperCase();
+  return `<div class="pic ${cls||''}"><i aria-hidden="true">${esc(letter)}</i>${u?`<img src="${esc(u)}" alt="${esc(g.t)}" onerror="this.remove()">`:''}</div>`;
 }
+const shelf = (list, w, cap) => `<div class="shelf rise" style="--w:${w}px">${list.map(g=>`<figure>${pic(g)}${cap?`<figcaption>${cap(g)}</figcaption>`:''}</figure>`).join('')}</div>`;
+// What sits behind a card: one show ({id,t}) blurred, or a list as a wall.
+function back(b){
+  const list = (Array.isArray(b) ? b : [b]).filter(g => g && posterUrl(g.id));
+  if(!list.length) return '';
+  if(!Array.isArray(b)) return `<div class="back" aria-hidden="true"><img src="${esc(posterUrl(b.id))}" alt="" onerror="this.remove()"></div>`;
+  return `<div class="back" aria-hidden="true"><div class="wall">${Array.from({length:35},(_,i)=>pic(list[i%list.length])).join('')}</div></div>`;
+}
+// Each service's own app icon, from TMDB (the same place the posters come from). One that isn't
+// here, or doesn't load, shows its name instead.
+const LOGOS = { 'Netflix':'pbpMk2JmcoNnQwx5JGpXngfoWtp', 'Disney+':'97yvRBw1GzX7fXprcF80er19ot', 'Prime Video':'pvske1MyAoymrs5bguRfVqYiM9a',
+  'Hulu':'bxBlRPEPpMVDc4jMhSrTf2339DW', 'HBO Max':'jbe4gVSfRlbPTdESXhEKpornsfu', 'Peacock':'2aGrp1xw3qhwCYvNGAJZPdjfeeX', 'Paramount+':'h5DcR0J2EESLitnhR8xLG1QymTE',
+  'AMC+':'ovmu6uot1XVvsemM2dDySXLiX57', 'Apple TV+':'6uhKBfmtzFqOcLousHwZuzcrScK' };
+const logo = name => LOGOS[name] ? `<img class="logo" src="${TMDB}w154/${LOGOS[name]}.jpg" alt="${esc(name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'">` : `<span>${esc(name)}</span>`;
 const sprite = (masked, scale) => Westley.svg(masked, scale);
 
 // ---------- Cards ----------
 // Each returns null when its data is missing, and is then skipped (never an empty card).
 const sinceJuly = `<div class="small">Counted from your log, July 15 on.</div>`;
 const CARDS = [
-  s => ({ c:['#3b2a63','#1b1e29'], html:`
-    <div class="gift">📺</div>
+  s => ({ c:['#3b2a63','#1b1e29'], back:s.watched, html:`
+    ${s.topShows.length===5?`<div class="fan">${[3,1,0,2,4].map(i=>pic(s.topShows[i])).join('')}</div>`:''}
     <div class="kick">TV Tracker Wrapped</div>
     <h2>Your ${s.year} in TV</h2>
     <p>Tap to start.</p>`, noTimer:true }),
-  s => ({ c:['#20324a','#12141c'], html:`
+  s => ({ c:['#20324a','#12141c'], back:s.watched, html:`
     <div class="speech rise">As you wish… let's look back.</div>
     ${sprite(false, 7)}
     <p>Your farm boy kept count all year.</p>` }),
-  s => s.episodes ? ({ c:['#7a2f4f','#2a1430'], html:`
+  s => s.episodes ? ({ c:['#7a2f4f','#2a1430'], back:s.watched, html:`
     <div class="kick">This year you watched</div>
     <div class="big rise">${fmtN(s.episodes)}</div>
     <h2>episodes</h2>
     <p>About <b>${fmtN(s.hours)} hours</b> of TV. That's ${fmtN(s.hours/24)} whole days on the couch.</p>` }) : null,
-  s => s.busiest ? ({ c:['#1f4a4a','#10232a'], html:`
+  s => s.busiest ? ({ c:['#1f4a4a','#10232a'], back:s.watched, html:`
     <div class="kick">Month by month</div>
     <h2>${esc(s.busiest.name)} was your biggest month</h2>
-    <div class="chart rise">${s.months.map(m=>`<div class="${m===s.busiest?'hi':''}"><b style="height:${s.busiest.eps?Math.max(2,m.eps/s.busiest.eps*100):0}%"></b>${m.short[0]}</div>`).join('')}</div>
+    <div class="chart rise">${s.months.map(m=>`<div class="${m===s.busiest?'hi':''}"><b style="height:${s.busiest.eps?Math.max(2,m.eps/s.busiest.eps*100):0}%"></b><s>${m.short[0]}</s></div>`).join('')}</div>
     <p>${s.busiest.eps} episodes in ${esc(s.busiest.name)} alone.</p>` }) : null,
-  s => s.showCount ? ({ c:['#4a3a1a','#1f1a10'], html:`
+  s => s.showCount ? ({ c:['#4a3a1a','#1f1a10'], back:s.watched, html:`
     <div class="kick">You spent time with</div>
     <div class="big rise">${s.showCount}</div>
     <h2>different shows</h2>
-    ${s.started.length?`<p>${s.started.length} of them brand new to you:</p><div class="chips">${s.started.slice(0,10).map(g=>`<span>${esc(g.t)}</span>`).join('')}</div>`:''}` }) : null,
-  s => s.topShows.length ? ({ c:['#5a1f2a','#1b1e29'], html:`
+    ${s.started.length?`<p>${s.started.length} of them brand new to you:</p>${shelf(s.started.slice(0,15), s.started.length>8?68:84)}`:''}` }) : null,
+  s => s.topShows.length ? ({ c:['#5a1f2a','#1b1e29'], back:s.topShows[0], html:`
     <div class="kick">Your number one show</div>
-    ${posterEl(s.topShows[0].id, s.topShows[0].t)}
+    ${pic(s.topShows[0],'big rise')}
     <h2>${esc(s.topShows[0].t)}</h2>
     <p>${s.topShows[0].eps} episodes. ${s.topShows[1]&&s.topShows[1].eps*1.4>s.topShows[0].eps?`Just ahead of ${esc(s.topShows[1].t)}.`:'Nothing else came close.'}</p>
     ${sinceJuly}` }) : null,
-  s => s.topShows.length > 2 ? ({ c:['#2b2f63','#14162e'], html:`
+  s => s.topShows.length > 2 ? ({ c:['#2b2f63','#14162e'], back:s.topShows[1], html:`
     <div class="kick">Your top five</div>
-    <ol class="rank rise">${s.topShows.map((g,i)=>`<li><b>${i+1}</b><span>${esc(g.t)}</span><em>${g.eps} eps</em></li>`).join('')}</ol>
+    <ol class="rank rise">${s.topShows.map((g,i)=>`<li><b>${i+1}</b>${pic(g)}<span>${esc(g.t)}</span><em>${g.eps} eps</em></li>`).join('')}</ol>
     ${sinceJuly}` }) : null,
-  s => s.binge && s.binge.eps >= 3 ? ({ c:['#6b3a12','#24140a'], html:`
+  s => s.binge && s.binge.eps >= 3 ? ({ c:['#6b3a12','#24140a'], back:s.binge, html:`
     <div class="kick">Biggest binge</div>
+    ${pic(s.binge,'big rise')}
     <div class="big rise">${s.binge.eps}</div>
     <h2>episodes of ${esc(s.binge.t)}</h2>
     <p>All on ${fmtDay(s.binge.date)}. Who needs sleep?</p>` }) : null,
-  s => s.streak && s.streak.days >= 3 ? ({ c:['#14514a','#0c2622'], html:`
+  s => s.streak && s.streak.days >= 3 ? ({ c:['#14514a','#0c2622'], back:s.watched, html:`
     <div class="kick">Longest streak</div>
     <div class="big rise">${s.streak.days}</div>
     <h2>days in a row</h2>
     <p>At least one episode every day from ${fmtDay(s.streak.from)} to ${fmtDay(s.streak.to)}.</p>` }) : null,
-  s => s.clock ? ({ c:['#101a3a','#05070f'], html:`
+  s => s.clock ? ({ c:['#101a3a','#05070f'], back:s.watched, html:`
     <div class="kick">Prime time</div>
     <h2>Your favourite hour was ${esc(s.clock.peakLabel)}</h2>
-    <div class="chart rise" style="height:110px">${hourOrder().map(h=>{const v=s.clock.hours[h],mx=Math.max(...s.clock.hours);return `<div class="${h===s.clock.peakHour?'hi':''}"><b style="height:${mx?Math.max(2,v/mx*100):0}%"></b>${h%6===0?hourShort(h):''}</div>`}).join('')}</div>
+    <div class="chart rise" style="height:110px">${hourOrder().map(h=>{const v=s.clock.hours[h],mx=Math.max(...s.clock.hours);return `<div class="${h===s.clock.peakHour?'hi':''}"><b style="height:${mx?Math.max(2,v/mx*100):0}%"></b>${h%6===0?`<s>${hourShort(h)}</s>`:''}</div>`}).join('')}</div>
     <p>${Math.round(s.clock.nightShare*100)}% of your episodes came after 10 PM, and ${esc(s.clock.favDayName)} was your night.</p>
     ${sinceJuly}` }) : null,
-  s => s.services.length >= 2 ? ({ c:['#3a1f4a','#170c20'], html:`
+  s => s.services.length >= 2 ? ({ c:['#3a1f4a','#170c20'], back:s.watched, html:`
     <div class="kick">Where you watched</div>
     <h2>${esc(s.services[0].name)} got the most of you</h2>
-    <div class="svc rise">${s.services.slice(0,6).map(v=>`<div><span>${esc(v.name)}</span><i style="width:${Math.max(4,v.eps/s.services[0].eps*100)*.6}%"></i>${v.eps}</div>`).join('')}</div>
+    <div class="svc rise">${s.services.slice(0,6).map(v=>`<div>${logo(v.name)}<i style="width:${Math.max(4,v.eps/s.services[0].eps*100)*.7}%"></i>${v.eps}</div>`).join('')}</div>
     <div class="small">By where each show streams today. Counted from your log, July 15 on.</div>` }) : null,
-  s => s.finished.length ? ({ c:['#1d4a2a','#0c2012'], html:`
+  s => s.finished.length ? ({ c:['#1d4a2a','#0c2012'], back:s.finished, html:`
     <div class="kick">And that is a wrap</div>
     <div class="big rise">${s.finished.length}</div>
     <h2>show${s.finished.length>1?'s':''} finished</h2>
-    <div class="chips">${s.finished.map(g=>`<span>${esc(g.t)}</span>`).join('')}</div>` }) : null,
-  s => s.waiting.length ? ({ c:['#4a2a14','#1f120a'], html:`
+    ${shelf(s.finished.slice(0,12), s.finished.length>6?76:104, s.finished.length>6?null:g=>esc(g.t))}` }) : null,
+  s => s.waiting.length ? ({ c:['#4a2a14','#1f120a'], back:s.waiting, html:`
     <div class="kick">All caught up</div>
     <div class="big rise">${s.waiting.length}</div>
     <h2>shows waiting on new episodes</h2>
     <p>You've seen every episode out so far. Coming back:</p>
-    <div class="chips">${s.waiting.filter(g=>g.next&&g.next.airDate).sort((a,b)=>a.next.airDate<b.next.airDate?-1:1).slice(0,5).map(g=>`<span>${esc(g.t)} · ${fmtDay(g.next.airDate).replace(/^(\w{3})\w*/,'$1')}</span>`).join('') || s.waiting.slice(0,5).map(g=>`<span>${esc(g.t)}</span>`).join('')}</div>` }) : null,
-  s => ({ c: s.persona.mask ? ['#0b0b10','#2a2a36'] : ['#5a4a14','#1f1a08'], html:`
+    ${s.waiting.some(g=>g.next&&g.next.airDate) ? shelf(s.waiting.filter(g=>g.next&&g.next.airDate).sort((a,b)=>a.next.airDate<b.next.airDate?-1:1).slice(0,6), 92, g=>fmtDay(g.next.airDate).replace(/^(\w{3})\w*/,'$1')) : shelf(s.waiting.slice(0,6), 92)}` }) : null,
+  s => ({ c: s.persona.mask ? ['#0b0b10','#2a2a36'] : ['#5a4a14','#1f1a08'], back:s.watched, html:`
     <div class="kick">Your TV persona</div>
     ${sprite(s.persona.mask, 7)}
     <h2 class="rise">${esc(s.persona.name)}</h2>
     <p><b>${esc(s.persona.why)}</b></p>
     <p>${esc(s.persona.line)}</p>` }),
-  s => ({ c:['#1a2f5a','#0b1430'], html:`
+  s => ({ c:['#1a2f5a','#0b1430'], back:Object.values(SHOWS_BY_ID).slice(0,35), html:`
     <div class="kick">Since ${s.lifetime.since}</div>
     <div class="big rise">${fmtN(s.lifetime.hours)}</div>
     <h2>hours of TV, all time</h2>
     <p>That's ${fmtN(s.lifetime.hours/24)} days of stories, and counting.</p>` }),
-  s => ({ c:['#3b2a63','#12141c'], html:`
+  s => ({ c:['#3b2a63','#12141c'], back:s.watched, html:`
     ${sprite(false, 5)}
     <p class="note rise">"${esc(NOTE)}"</p>
     <p>Love, ${esc(FROM)}</p>
-    <div class="btns"><button class="btn" data-act="share">Save my year</button><button class="btn ghost" data-act="close">See it all</button></div>`, noTimer:true, final:true })
+    <div class="btns"><button class="btn" data-act="share">Save my year</button><button class="btn ghost" data-act="close">See it all</button>${s.year===2026?`<a class="btn go" href="https://claude.ai/artifact/4Wgks8WGtAYfipCDDNUgVs">Next: back to all our Wrappeds →</a>`:''}</div>`, noTimer:true, final:true })
 ];
 function hourOrder(){ const o=[]; for(let i=0;i<24;i++) o.push((i+12)%24); return o; } // noon to noon, so evenings sit together
 function hourShort(h){ return (h%12||12)+(h<12?'a':'p'); }
@@ -239,7 +282,7 @@ let built = [], idx = 0, timer = null;
 function buildCards(){
   built = CARDS.map(f => { try{ return f(S); }catch(e){ console.warn(e); return null; } }).filter(Boolean);
   const host = document.getElementById('cards');
-  host.innerHTML = built.map((c,i)=>`<section class="card" data-i="${i}" style="--c1:${c.c[0]};--c2:${c.c[1]}">${c.html}${c.noTimer||c.final?'':''}</section>`).join('');
+  host.innerHTML = built.map((c,i)=>`<section class="card" data-i="${i}" style="--c1:${c.c[0]};--c2:${c.c[1]}">${c.back?back(c.back):''}${c.html}</section>`).join('');
   document.getElementById('bars').innerHTML = built.map(()=>'<i></i>').join('');
 }
 function show(i){
@@ -257,6 +300,7 @@ story.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
 story.addEventListener('pointerup', e => {
   if(sx == null) return;
   const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  if(e.target.closest('a')) return;   // the link on the last card does its own thing
   const act = e.target.closest('[data-act]');
   if(act){ if(act.dataset.act==='share') shareImage(); else closeStory(); return; }
   if(e.target.closest('#close')){ closeStory(); return; }
@@ -276,7 +320,8 @@ addEventListener('keydown', e => {
 // ---------- Summary page ----------
 function renderSummary(){
   const s = S, m = document.getElementById('summary');
-  const tile = (lbl, num, p) => `<div class="tile"><div class="lbl">${lbl}</div><div class="num">${num}</div>${p?`<p>${p}</p>`:''}</div>`;
+  const tile = (lbl, num, p, art) => { const t = `<div class="lbl">${lbl}</div><div class="num">${num}</div>${p?`<p>${p}</p>`:''}`;
+    return art ? `<div class="tile art">${art}<div>${t}</div></div>` : `<div class="tile">${t}</div>`; };
   m.innerHTML = `
     <div class="hero">${sprite(s.persona.mask, 5)}<h1>Steph's ${s.year} in TV</h1>
       <p>${esc(s.persona.name)}: ${esc(s.persona.why)}</p>
@@ -284,16 +329,18 @@ function renderSummary(){
     <div class="grid">
       ${tile('Episodes', fmtN(s.episodes), `About ${fmtN(s.hours)} hours`)}
       ${tile('Shows', s.showCount, `${s.started.length} new this year`)}
-      ${s.topShows[0]?tile('Number one', esc(s.topShows[0].t), `${s.topShows[0].eps} episodes since July`):''}
+      ${s.topShows[0]?tile('Number one', esc(s.topShows[0].t), `${s.topShows[0].eps} episodes since July`, pic(s.topShows[0])):''}
       ${s.busiest?tile('Biggest month', esc(s.busiest.name), `${s.busiest.eps} episodes`):''}
-      ${s.binge?tile('Biggest binge', s.binge.eps+' eps', `${esc(s.binge.t)}, ${fmtDay(s.binge.date)}`):''}
+      ${s.binge?tile('Biggest binge', s.binge.eps+' eps', `${esc(s.binge.t)}, ${fmtDay(s.binge.date)}`, pic(s.binge)):''}
       ${s.streak?tile('Longest streak', s.streak.days+' days', `${fmtDay(s.streak.from)} to ${fmtDay(s.streak.to)}`):''}
       ${s.clock?tile('Prime time', esc(s.clock.peakLabel), `${Math.round(s.clock.nightShare*100)}% after 10 PM · ${esc(s.clock.favDayName)}s`):''}
-      ${s.services[0]?tile('Top service', esc(s.services[0].name), `${s.services[0].eps} episodes since July`):''}
-      ${tile('Finished', s.finished.length, s.finished.map(g=>esc(g.t)).join(', '))}
+      ${s.services[0]?tile('Top service', esc(s.services[0].name), `${s.services[0].eps} episodes since July`, LOGOS[s.services[0].name]?logo(s.services[0].name):''):''}
+      ${tile('Finished', s.finished.length, s.finished.map(g=>esc(g.t)).join(', '), s.finished[0]?pic(s.finished[s.finished.length-1]):'')}
       ${tile('Waiting on', s.waiting.length, 'shows you are all caught up on')}
       ${tile('All time', fmtN(s.lifetime.hours)+' h', `since ${s.lifetime.since}`)}
     </div>
+    <h2 class="lbl2">Everything you watched</h2>
+    <div class="all">${s.watched.map(g=>pic(g)).join('')}</div>
     <p class="foot">January to mid-July comes from TV Time's monthly counts; per-show, per-day and per-hour numbers come from your own log, which starts July 15. Hours are estimated from TV Time's average episode length.${s.through?` Counted through ${fmtDay(s.through)}.`:''}</p>`;
   m.hidden = false;
   document.getElementById('play').onclick = () => openStory(1);
