@@ -71,6 +71,17 @@ async function main() {
   const episodeCounts = await readJson('episode-counts.json', {});
   const meta = await readJson('show-meta.json', {});
   const upcoming = {};
+  // Yesterday's calendar: a show whose lookup fails tonight keeps its known dates, instead of vanishing for a day.
+  const before = (await readJson('upcoming.json', {})).shows || {};
+  // When only the season lookup failed, tonight's own next episode is known: if yesterday's list disagrees with it, it wins.
+  const keepUpcoming = (id, details) => {
+    let known = (Array.isArray(before[id]) ? before[id] : []).filter((e) => e && e.airDate >= UP_FROM && e.airDate <= UP_TO);
+    const next = details && details.next_episode_to_air;
+    if (next && next.air_date >= UP_FROM && next.air_date <= UP_TO && !known.some((e) => e.season === next.season_number && e.ep === next.episode_number && e.airDate === next.air_date)) {
+      known = [{ season: next.season_number, ep: next.episode_number, airDate: next.air_date }];
+    }
+    if (known.length) upcoming[id] = known;
+  };
 
   let matched = 0;
   let searched = 0;
@@ -160,11 +171,13 @@ async function main() {
         if (up) upcoming[g.id] = up;
       } catch (e) {
         console.error(`Upcoming lookup failed for "${g.t}": ${e.message}`);
+        keepUpcoming(g.id, details);
       }
     } catch (e) {
       console.error(`Details lookup failed for "${g.t}" (tmdb ${entry.tmdbId}): ${e.message}`);
       // Leave any existing poster/counts/meta in place — a transient failure shouldn't
       // blank data that was good yesterday.
+      keepUpcoming(g.id);
     }
     await sleep(250);
   }
@@ -173,21 +186,26 @@ async function main() {
   let customCount = 0;
   try {
     const res = await fetch(PROGRESS_URL, { cache: 'no-store' });
-    const progress = res.ok ? await res.json() : {};
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const progress = await res.json();
     for (const c of Object.values(progress.customShows || {})) {
       const tmdbId = c && !c.__deleted && c.tmdb && c.tmdb.tmdbId;
       if (!tmdbId) continue;
+      let details;
       try {
-        const details = await tmdbGet(`/tv/${tmdbId}`, API_KEY);
+        details = await tmdbGet(`/tv/${tmdbId}`, API_KEY);
         const up = await upcomingFor(details);
         if (up) { upcoming[c.id] = up; customCount++; }
       } catch (e) {
         console.error(`Upcoming lookup failed for added show "${c.t}": ${e.message}`);
+        keepUpcoming(c.id, details);
       }
       await sleep(250);
     }
   } catch (e) {
     console.error(`Could not read progress.json for added shows: ${e.message}`);
+    const listed = new Set(shows.map((g) => String(g.id)));
+    for (const id of Object.keys(before)) if (!listed.has(id)) keepUpcoming(id);
   }
   await fs.writeFile('upcoming.json', JSON.stringify({ from: UP_FROM, to: UP_TO, shows: upcoming }, null, 1) + '\n');
 
