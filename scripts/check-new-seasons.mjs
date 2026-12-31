@@ -77,7 +77,7 @@ async function main() {
   const keepUpcoming = (id, details) => {
     let known = (Array.isArray(before[id]) ? before[id] : []).filter((e) => e && e.airDate >= UP_FROM && e.airDate <= UP_TO);
     const next = details && details.next_episode_to_air;
-    if (next && !known.some((e) => e.season === next.season_number && e.ep === next.episode_number && e.airDate === next.air_date)) {
+    if (next && next.air_date >= UP_FROM && next.air_date <= UP_TO && !known.some((e) => e.season === next.season_number && e.ep === next.episode_number && e.airDate === next.air_date)) {
       known = [{ season: next.season_number, ep: next.episode_number, airDate: next.air_date }];
     }
     if (known.length) upcoming[id] = known;
@@ -191,13 +191,14 @@ async function main() {
     for (const c of Object.values(progress.customShows || {})) {
       const tmdbId = c && !c.__deleted && c.tmdb && c.tmdb.tmdbId;
       if (!tmdbId) continue;
+      let details;
       try {
-        const details = await tmdbGet(`/tv/${tmdbId}`, API_KEY);
+        details = await tmdbGet(`/tv/${tmdbId}`, API_KEY);
         const up = await upcomingFor(details);
         if (up) { upcoming[c.id] = up; customCount++; }
       } catch (e) {
         console.error(`Upcoming lookup failed for added show "${c.t}": ${e.message}`);
-        keepUpcoming(c.id);
+        keepUpcoming(c.id, details);
       }
       await sleep(250);
     }
