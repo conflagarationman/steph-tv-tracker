@@ -146,4 +146,9 @@ test('when only the season lookup fails, a changed air date beats the old list',
   run(); assert.deepEqual(await shows(), { 4: [ep(5, '2026-12-18'), ep(6, '2026-12-25')] });
   await put('upcoming', { shows: { 4: [ep(5, '2026-12-16'), ep(6, '2026-12-23')] } });
   run(); assert.deepEqual(await shows(), { 4: [ep(5, '2026-12-18')] });
+  // The same for a show she added herself.
+  await put('shows', []);
+  await put('upcoming', { shows: { 44: [ep(5, '2026-12-16')] } });
+  run(JSON.stringify({ customShows: { 44: { id: 44, t: 'Hers', tmdb: { tmdbId: 10 } } } }));
+  assert.deepEqual(await shows(), { 44: [ep(5, '2026-12-18')] });
 });
