@@ -28,11 +28,19 @@ function fakeKV() {
   };
 }
 
+// The one statement auth.mjs runs, as SQLite answers it.
+function fakeClaims() {
+  const names = new Set();
+  return { names, prepare: (sql) => { assert.match(sql, /^INSERT INTO claims .* ON CONFLICT DO NOTHING$/); return { bind: (name) => ({ run: async () => {
+    const changes = names.has(name) ? 0 : 1; names.add(name); return { meta: { changes } };
+  } }) }; } };
+}
+
 const baseEnv = () => ({
   REPO: 'conflagarationman/steph-tv-tracker', BRANCH: 'data', GITHUB_TOKEN: 'fake', SYNC_KEY: 'k',
   ALLOWED_ORIGINS: `${SITE_ORIGIN},https://conflagarationman.github.io`,
   REQUIRE_AUTH: 'true', RP_ID, RP_ORIGIN: SITE_ORIGIN, SITE: 'steph', AUTH_SECRET: 'test-secret',
-  FAMILY_AUTH: fakeKV()
+  FAMILY_AUTH: fakeKV(), FAMILY_CLAIMS: fakeClaims()
 });
 
 // GitHub contents API stand-in: one progress file on the data branch.
@@ -151,6 +159,31 @@ await test('an invite cannot take over a device that is already set up', async (
   assert.equal((await phone.login(env)).status, 200);
   assert.equal((await thief.login(env, { id: phone.id })).status, 401);
   assert.equal((await thief.register(env, 'second-invite-0002')).status, 200);      // the invite still works for a device of its own
+});
+
+await test('two devices at the same moment: one id goes to one of them, one invite to one of them', async () => {
+  const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002'); await putInvite(env, 'third-invite-00003');
+  const a = await makeDevice(), b = await makeDevice(), c = await makeDevice(), d = await makeDevice();
+  const both = async (...x) => (await Promise.all(x)).map((r) => r.status).sort();
+  assert.deepEqual(await both(a.register(env, 'invite-code-123456'), b.register(env, 'second-invite-0002', { id: a.id })), [200, 409]);
+  assert.deepEqual(await both(c.register(env, 'third-invite-00003'), d.register(env, 'third-invite-00003')), [200, 410]);
+});
+
+await test('a removed device id is never handed out again, so its old sessions stay dead', async () => {
+  const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002');
+  const phone = await makeDevice(), next = await makeDevice();
+  const { session } = await (await phone.register(env, 'invite-code-123456')).json();
+  assert.equal((await call(env, '/auth/devices/remove', { body: { id: phone.id }, headers: { 'X-Session': session } })).status, 200);
+  assert.equal((await next.register(env, 'second-invite-0002', { id: phone.id })).status, 409);
+  assert.equal((await save(env, session)).status, 401);
+});
+
+await test('without the claims database no device can be added, and unlocking still works', async () => {
+  const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002');
+  const phone = await makeDevice(); await phone.register(env, 'invite-code-123456');
+  delete env.FAMILY_CLAIMS;
+  assert.equal((await (await makeDevice()).register(env, 'second-invite-0002')).status, 503);
+  assert.equal((await phone.login(env)).status, 200);
 });
 
 await test('no invite, no setup', async () => {
