@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:29:45.276Z",
+  "updatedAt": "2026-12-31T04:23:40.296Z",
   "overrides": {
     "3": {
       "season": 3,
@@ -228,11 +228,11 @@
     },
     "245": {
       "season": 3,
-      "ep": 2,
-      "epsWatched": 18,
+      "ep": 3,
+      "epsWatched": 19,
       "lastWatched": "2026-12-30",
       "dormant": false,
-      "updatedAt": "2026-12-31T03:29:43.636Z"
+      "updatedAt": "2026-12-31T04:23:38.610Z"
     },
     "248": {
       "season": 2,
@@ -826,6 +826,14 @@
     }
   },
   "history": [
+    {
+      "id": 245,
+      "title": "Percy Jackson and the Olympians",
+      "action": "watched",
+      "season": 3,
+      "ep": 3,
+      "at": "2026-12-31T04:23:38.609Z"
+    },
     {
       "id": 245,
       "title": "Percy Jackson and the Olympians",
