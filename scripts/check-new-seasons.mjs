@@ -73,8 +73,13 @@ async function main() {
   const upcoming = {};
   // Yesterday's calendar: a show whose lookup fails tonight keeps its known dates, instead of vanishing for a day.
   const before = (await readJson('upcoming.json', {})).shows || {};
-  const keepUpcoming = (id) => {
-    const known = (before[id] || []).filter((e) => e.airDate >= UP_FROM && e.airDate <= UP_TO);
+  // When only the season lookup failed, tonight's own next episode is known: if yesterday's list disagrees with it, it wins.
+  const keepUpcoming = (id, details) => {
+    let known = (Array.isArray(before[id]) ? before[id] : []).filter((e) => e && e.airDate >= UP_FROM && e.airDate <= UP_TO);
+    const next = details && details.next_episode_to_air;
+    if (next && !known.some((e) => e.season === next.season_number && e.ep === next.episode_number && e.airDate === next.air_date)) {
+      known = [{ season: next.season_number, ep: next.episode_number, airDate: next.air_date }];
+    }
     if (known.length) upcoming[id] = known;
   };
 
@@ -166,7 +171,7 @@ async function main() {
         if (up) upcoming[g.id] = up;
       } catch (e) {
         console.error(`Upcoming lookup failed for "${g.t}": ${e.message}`);
-        keepUpcoming(g.id);
+        keepUpcoming(g.id, details);
       }
     } catch (e) {
       console.error(`Details lookup failed for "${g.t}" (tmdb ${entry.tmdbId}): ${e.message}`);
