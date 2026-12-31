@@ -4,12 +4,14 @@ name: Jonny-only files
 # what she has marked as watched, so a change to them by anyone but Jonny stops here. The list and the reasons are
 # in CLAUDE.md, "When Steph is the one asking".
 #
-# pull_request_target on purpose: this file and the script always come from main, so a pull request can't switch
-# off its own check. That is only safe because nothing from the pull request is run or checked out. Its commits
-# are fetched and compared by file name, that's all. Keep it that way.
+# pull_request, not pull_request_target: since December 2026 GitHub refuses to start pull_request_target in a public
+# repo, so this check never ran at all. The script and its list still come from main, so a pull request can't edit
+# the list to let itself through. It could edit this workflow file, but then the check is missing or changed, and
+# CLAUDE.md says a missing check doesn't ship. Nothing from the pull request is run or checked out: its commits are
+# fetched and compared by file name, that's all. Keep it that way.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]   # not "reopened": that would judge by who reopened it, not by who pushed
 
 permissions:
@@ -22,8 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4   # main, not the pull request
+      - uses: actions/checkout@v4
         with:
+          ref: main   # not the pull request
           fetch-depth: 0
           persist-credentials: false
       - name: No changes to the files only Jonny's Claude should touch

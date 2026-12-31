@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,3 +50,8 @@ test("a newer Worker change on main isn't blamed on her page change", () => {
   assert.equal(check(main, page).status, 0);
 });
 test("a commit it can't find is a failure, not a pass", () => assert.notEqual(check(BASE, "0".repeat(40)).status, 0));
+
+test("the workflow can start in a public repo, and takes the script from main", () => {
+  const y = readFileSync(new URL(".github/workflows/jonny-only-files.yml", import.meta.url), "utf8").replace(/#.*/g, "");
+  assert.match(y, /^  pull_request:$/m); assert.doesNotMatch(y, /pull_request_target/); assert.match(y, /^\s+ref: main\b/m);
+});
