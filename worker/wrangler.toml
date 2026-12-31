@@ -37,6 +37,12 @@ SITE = "steph"
 binding = "FAMILY_AUTH"
 id = "5fddcde369a74c2dbb48923fc0702d75"
 
+# Hands out each device id and each invite once, ever (auth.mjs, claim()). Shared like the passkeys above.
+[[d1_databases]]
+binding = "FAMILY_CLAIMS"
+database_name = "family-claims"
+database_id = "23b5b822-209f-4863-99b1-10bd6c26c230"
+
 # Rate limits, counted per Cloudflare location and approximate by design. See overLimit() in
 # index.mjs. namespace_id is any number not used by another limiter on this Cloudflare account.
 [[ratelimits]]
