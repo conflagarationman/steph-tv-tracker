@@ -94,6 +94,16 @@ const nightOwl = W.compute({ shows, progress: { ...progress, history: Array.from
 t("all-night watching -> The Midnight Watcher, masked", nightOwl.persona.id === "night" && nightOwl.persona.mask === true);
 t("default year: January looks back", W.defaultYear(new Date("2027-01-15")) === 2026 && W.defaultYear(new Date("2026-12-25")) === 2026);
 
+// All time keeps growing: next year's page still counts this year's logged episodes.
+{
+  const at = (year, extra = []) => W.compute({ shows, progress: { ...progress, history: [...history, ...extra] }, meta, year }).lifetime.hours;
+  t("2025's page shows the export's counter alone", at(2025) === 7324);
+  t("2026's page adds 2026's log", at(2026) > at(2025));
+  t("2027's page keeps 2026's log", at(2027) === at(2026));
+  const ten = Array.from({ length: 10 }, (_, i) => H(1, "Alpha", "watched", 5, i + 1, "2027-02-01T18:00:00Z"));
+  t("2027's own episodes add to it, and 2026's page ignores them", at(2027, ten) > at(2027) && at(2026, ten) === at(2026));
+}
+
 // An auto-logged Jellyfin row gives way to her own tap on the same episode (same rule as worker/merge.mjs).
 {
   const auto = { id: 7, action: "watched", season: 1, ep: 5, at: "2026-11-09T04:06:15Z", src: "jellyfin" };
