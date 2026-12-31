@@ -3614,6 +3614,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Hulu",
         "Peacock Premium",
         "Peacock Premium Plus"
       ],
@@ -3714,7 +3715,10 @@
     },
     "nextAir": null,
     "watch": {
-      "on": [],
+      "on": [
+        "Amazon Prime Video",
+        "Amazon Prime Video with Ads"
+      ],
       "link": "https://www.themoviedb.org/tv/71340-krypton/watch?locale=US"
     }
   },
@@ -4830,7 +4834,6 @@
         "Netflix",
         "Britbox Apple TV channel",
         "Paramount+ Amazon Channel",
-        "AMC+ Amazon Channel",
         "BritBox",
         "BritBox Amazon Channel",
         "Spectrum On Demand",
@@ -5327,6 +5330,8 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "Amazon Prime Video",
+        "Amazon Prime Video with Ads",
         "Pluto TV"
       ],
       "link": "https://www.themoviedb.org/tv/48866-the-100/watch?locale=US"
