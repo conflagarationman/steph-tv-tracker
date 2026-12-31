@@ -13,7 +13,11 @@ const bootstrap = `
   globalThis.setTimeout = fn => queueMicrotask(fn);
   globalThis.fetch = async url => {
     const path = new URL(url).pathname;
-    if (path.endsWith('/progress.json')) return Response.json({});
+    if (path.endsWith('/progress.json')) return process.env.PROGRESS === 'down' ? new Response(null, {status: 500})
+      : Response.json(process.env.PROGRESS ? JSON.parse(process.env.PROGRESS) : {});
+    if (path === '/3/tv/10') return Response.json({id: 10, name: 'Delta', status: 'Returning Series', poster_path: '/d.jpg', seasons: [],
+      next_episode_to_air: {season_number: 2, episode_number: 5, air_date: '2026-12-18'}});
+    if (path === '/3/tv/10/season/2') return new Response(null, {status: 503});
     if (path === '/3/search/tv') return Response.json({results: [{id: 7, name: 'Alpha'}]});
     if (path === '/3/tv/7') return Response.json({
       name: 'Alpha', status: 'Ended', poster_path: '/a.jpg',
@@ -32,13 +36,13 @@ async function fixture(t) {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = name => join(dir, name + '.json');
   const put = (name, value) => writeFile(file(name), JSON.stringify(value));
-  function run() {
+  function run(progress = '') {
     // File descriptors also work in offline sandboxes where child process pipes are unavailable.
     const stdout = openSync(join(dir, 'stdout'), 'w');
     const stderr = openSync(join(dir, 'stderr'), 'w');
     try {
       const result = spawnSync(process.execPath, ['--input-type=module', '--eval', bootstrap], {
-        cwd: dir, env: { TMDB_API_KEY: 'offline-fixture' }, stdio: ['ignore', stdout, stderr]
+        cwd: dir, env: { TMDB_API_KEY: 'offline-fixture', PROGRESS: progress }, stdio: ['ignore', stdout, stderr]
       });
       if (result.error) throw result.error;
       return {
@@ -118,4 +122,28 @@ test('a failed lookup keeps the dates the calendar already had, and drops the on
   assert.equal(run().status, 0);
   // Alpha answered and has nothing coming, so it goes. 44 is one she added, and she has since removed it.
   assert.deepEqual(JSON.parse(await readFile(file('upcoming'), 'utf8')).shows, { 3: [ep(2, '2026-12-15')] });
+});
+
+test('her added shows keep their dates when her list, or one of them, cannot be read', async t => {
+  const { file, put, run } = await fixture(t);
+  const kept = [{ season: 1, ep: 4, airDate: '2026-12-16' }];
+  const shows = async () => JSON.parse(await readFile(file('upcoming'), 'utf8')).shows;
+  await put('shows', []);
+  await put('upcoming', { shows: { 44: kept, 45: 'broken', 46: [null] } });
+  assert.equal(run('down').status, 0);
+  assert.deepEqual(await shows(), { 44: kept });
+  assert.equal(run(JSON.stringify({ customShows: { 44: { id: 44, t: 'Hers', tmdb: { tmdbId: 9 } } } })).status, 0);
+  assert.deepEqual(await shows(), { 44: kept });
+});
+
+test('when only the season lookup fails, a changed air date beats the old list', async t => {
+  const { file, put, run } = await fixture(t);
+  const ep = (n, airDate) => ({ season: 2, ep: n, airDate });
+  const shows = async () => JSON.parse(await readFile(file('upcoming'), 'utf8')).shows;
+  await put('shows', [{ id: 4, t: 'Delta' }]);
+  await put('tmdb-map', { 4: { tmdbId: 10, matchedName: 'Delta' } });
+  await put('upcoming', { shows: { 4: [ep(5, '2026-12-18'), ep(6, '2026-12-25')] } });
+  run(); assert.deepEqual(await shows(), { 4: [ep(5, '2026-12-18'), ep(6, '2026-12-25')] });
+  await put('upcoming', { shows: { 4: [ep(5, '2026-12-16'), ep(6, '2026-12-23')] } });
+  run(); assert.deepEqual(await shows(), { 4: [ep(5, '2026-12-18')] });
 });
