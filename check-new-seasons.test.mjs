@@ -108,3 +108,14 @@ test('malformed cached metadata still fails at the first status count after writ
   assert.equal(result.stdout, '');
   assert.equal(await readFile(file('episode-counts'), 'utf8'), '{}\n');
 });
+
+test('a failed lookup keeps the dates the calendar already had, and drops the ones that have passed', async t => {
+  const { file, put, run } = await fixture(t);
+  const ep = (n, airDate) => ({ season: 2, ep: n, airDate });
+  await put('shows', [{ id: 1, t: 'Alpha' }, { id: 3, t: 'Gamma' }]);
+  await put('tmdb-map', { 1: { tmdbId: 7, matchedName: 'Alpha' }, 3: { tmdbId: 9 } });   // 9 answers 503
+  await put('upcoming', { shows: { 1: [ep(9, '2026-12-20')], 3: [ep(1, '2026-12-08'), ep(2, '2026-12-15')], 44: [ep(1, '2026-12-16')] } });
+  assert.equal(run().status, 0);
+  // Alpha answered and has nothing coming, so it goes. 44 is one she added, and she has since removed it.
+  assert.deepEqual(JSON.parse(await readFile(file('upcoming'), 'utf8')).shows, { 3: [ep(2, '2026-12-15')] });
+});

@@ -156,12 +156,15 @@ var WrappedTV = (function () {
     var eps = log.filter(function (x, i) { return lastOf[x.h.id + '|' + x.h.season + '|' + x.h.ep] === i; });
 
     // Hours per episode from TV Time's own counters for the year (else all of them).
-    var pe = 0, ph = 0, ae = 0, ah = 0;
-    Object.keys(PACE).forEach(function (m) {
-      ae += PACE[m][0]; ah += PACE[m][1];
-      if (+m.slice(0, 4) === year) { pe += PACE[m][0]; ph += PACE[m][1]; }
-    });
-    var hrsPerEp = pe ? ph / pe : ah / ae;
+    var pace = function (y) {
+      var pe = 0, ph = 0, ae = 0, ah = 0;
+      Object.keys(PACE).forEach(function (m) {
+        ae += PACE[m][0]; ah += PACE[m][1];
+        if (+m.slice(0, 4) === y) { pe += PACE[m][0]; ph += PACE[m][1]; }
+      });
+      return pe ? ph / pe : ah / ae;
+    };
+    var hrsPerEp = pace(year);
 
     // Month by month: export counters, plus logged episodes.
     var months = MONTHS.map(function (name, i) {
@@ -261,14 +264,21 @@ var WrappedTV = (function () {
       return g.season > m.lastAired.season || (g.season === m.lastAired.season && g.ep >= m.lastAired.ep);
     }).map(function (g) { return { id: g.id, t: g.t, next: meta[g.id].nextAir || null }; });
 
-    var loggedHours = eps.length * hrsPerEp;
+    // All time: the export's counter plus every logged year up to this one, each episode once a year.
+    var seen = {}, loggedHours = 0;
+    (progress.history || []).forEach(function (h) {
+      var l = h && !removed[histKey(h)] && EPISODE_ACTIONS[h.action] ? local(h.at) : null;
+      if (!l || l.year < 2026 || l.year > year) return;
+      var k = [l.year, h.id, h.season, h.ep].join('|');
+      if (!seen[k]) { seen[k] = 1; loggedHours += pace(l.year); }
+    });
     var stats = {
       year: year, through: eps.length ? eps[eps.length - 1].l.date : null, logStart: LOG_START,
       episodes: total, hours: Math.round(hours), hrsPerEp: hrsPerEp, loggedEpisodes: eps.length,
       months: months, busiest: busiest, topShows: top.slice(0, 5), showCount: showCount,
       finished: fin, started: started, binge: binge, streak: streak, clock: clock,
       services: svcList, waiting: waiting,
-      lifetime: { hours: Math.round(LIFETIME.hours + (year >= 2026 ? loggedHours : 0)), since: LIFETIME.since }
+      lifetime: { hours: Math.round(LIFETIME.hours + loggedHours), since: LIFETIME.since }
     };
     stats.persona = persona(stats);
     return stats;
