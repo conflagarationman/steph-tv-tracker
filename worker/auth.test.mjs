@@ -87,7 +87,7 @@ async function makeDevice(alg = -7) {
       if (!optRes.ok) return optRes;
       const o = await optRes.json();
       return call(env, '/auth/register/verify', { body: {
-        invite, challenge: o.challenge, id, alg, publicKey: spki, label: opts.label || 'Test phone',
+        invite, challenge: o.challenge, id: opts.id || id, alg, publicKey: spki, label: opts.label || 'Test phone',
         clientDataJSON: clientData(opts.type || 'webauthn.create', opts.challenge || o.challenge, opts.origin),
         authenticatorData: b64u.enc(authData(opts))
       } });
@@ -137,6 +137,20 @@ await test('an invite works once only', async () => {
   const env = baseEnv(); fakeGitHub(); await putInvite(env);
   assert.equal((await (await makeDevice()).register(env, 'invite-code-123456')).status, 200);
   assert.equal((await (await makeDevice()).register(env, 'invite-code-123456')).status, 410);
+});
+
+await test('an invite cannot take over a device that is already set up', async () => {
+  const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002');
+  const phone = await makeDevice(), thief = await makeDevice();
+  await phone.register(env, 'invite-code-123456');
+  const before = env.FAMILY_AUTH.m.get('cred:' + phone.id);
+  const res = await thief.register(env, 'second-invite-0002', { id: phone.id });
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).session, undefined);
+  assert.equal(env.FAMILY_AUTH.m.get('cred:' + phone.id), before);
+  assert.equal((await phone.login(env)).status, 200);
+  assert.equal((await thief.login(env, { id: phone.id })).status, 401);
+  assert.equal((await thief.register(env, 'second-invite-0002')).status, 200);      // the invite still works for a device of its own
 });
 
 await test('no invite, no setup', async () => {

@@ -203,6 +203,9 @@ export async function handleAuth(request, env, url, json, origin) {
     const id = String(body.id || '');
     if (!/^[A-Za-z0-9_-]{16,}$/.test(id)) return json({ error: 'setup failed: bad credential id' }, 400, origin);
     const label = String(body.label || inv.label || 'Device').slice(0, 40);
+    // A device that exists stays as it is: otherwise anyone with an invite could put their own key under somebody else's id
+    // and be signed in as them. Setting a device up again makes a new id, and Remove frees an old one.
+    if (await kv.get('cred:' + id)) return json({ error: 'this device is already set up; use Unlock' }, 409, origin);
     const cred = { spki: body.publicKey, alg, label, sites: inv.sites, created: new Date().toISOString(), invitedBy: inv.by || '' };
     await kv.put('cred:' + id, JSON.stringify(cred));
     await kv.delete('inv:' + ch.i);
