@@ -13,6 +13,8 @@
 //     no CBOR parsing is needed here.
 //   - A new device can only register with an invite (KV "inv:<code>", 15 minutes, single use)
 //     made by a device that is already trusted. The very first invite is put in KV by hand.
+//   - Adding a device also needs the FAMILY_CLAIMS database (D1, shared by both Workers): one table that hands out each
+//     device id and each invite once. claims(name TEXT PRIMARY KEY, at TEXT). Signing in doesn't use it.
 //   - A successful Face ID check returns a session token the page keeps in localStorage; KV
 //     stores only its SHA-256 (KV "sess:<hash>", one year). Removing a device's passkey record
 //     ends its sessions too, because every session check also looks the passkey up.
@@ -165,6 +167,13 @@ export async function writeGate(request, env, json, origin) {
   return null;
 }
 
+// True for exactly one caller per name, however many ask at once. Names are never given back.
+async function claim(env, name) {
+  const r = await env.FAMILY_CLAIMS.prepare('INSERT INTO claims (name, at) VALUES (?, ?) ON CONFLICT DO NOTHING')
+    .bind(name, new Date().toISOString()).run();
+  return r.meta.changes === 1;
+}
+
 // ---- The /auth/* routes --------------------------------------------------------------------
 // Returns a Response for /auth/* paths, or null for anything else.
 export async function handleAuth(request, env, url, json, origin) {
@@ -203,6 +212,12 @@ export async function handleAuth(request, env, url, json, origin) {
     const id = String(body.id || '');
     if (!/^[A-Za-z0-9_-]{16,}$/.test(id)) return json({ error: 'setup failed: bad credential id' }, 400, origin);
     const label = String(body.label || inv.label || 'Device').slice(0, 40);
+    // A device that exists stays as it is: otherwise anyone with an invite could put their own key under somebody else's id
+    // and be signed in as them. Each id and each invite is handed out once, ever, by a database that can't give the same
+    // one twice (KV can, for up to a minute). The KV look covers devices from before that list.
+    if (!env.FAMILY_CLAIMS) return json({ error: 'adding devices is not set up on this server' }, 503, origin);
+    if (await kv.get('cred:' + id) || !(await claim(env, 'cred:' + id))) return json({ error: 'this device is already set up; use Unlock' }, 409, origin);
+    if (!(await claim(env, 'inv:' + ch.i))) return json({ error: 'this invite has expired or was already used; ask for a new one' }, 410, origin);
     const cred = { spki: body.publicKey, alg, label, sites: inv.sites, created: new Date().toISOString(), invitedBy: inv.by || '' };
     await kv.put('cred:' + id, JSON.stringify(cred));
     await kv.delete('inv:' + ch.i);
