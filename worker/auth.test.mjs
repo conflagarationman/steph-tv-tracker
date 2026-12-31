@@ -178,6 +178,15 @@ await test('a removed device id is never handed out again, so its old sessions s
   assert.equal((await save(env, session)).status, 401);
 });
 
+await test('a KV that is a minute behind changes nothing: the database alone decides', async () => {
+  const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002');
+  const phone = await makeDevice(), thief = await makeDevice();
+  await phone.register(env, 'invite-code-123456');
+  const get = env.FAMILY_AUTH.get;
+  env.FAMILY_AUTH.get = async (k, t) => (k.startsWith('cred:') ? null : get(k, t));
+  assert.equal((await thief.register(env, 'second-invite-0002', { id: phone.id })).status, 409);
+});
+
 await test('without the claims database no device can be added, and unlocking still works', async () => {
   const env = baseEnv(); fakeGitHub(); await putInvite(env); await putInvite(env, 'second-invite-0002');
   const phone = await makeDevice(); await phone.register(env, 'invite-code-123456');
