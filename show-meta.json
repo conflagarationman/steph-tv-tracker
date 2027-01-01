@@ -2440,6 +2440,7 @@
     "nextAir": null,
     "watch": {
       "on": [
+        "The Roku Channel",
         "YouTube Free"
       ],
       "link": "https://www.themoviedb.org/tv/734-magnum-p-i/watch?locale=US"
@@ -3164,7 +3165,8 @@
         "YouTube TV",
         "NBC",
         "Amazon Prime Video with Ads",
-        "Peacock Premium Plus"
+        "Peacock Premium Plus",
+        "Sling TV"
       ],
       "link": "https://www.themoviedb.org/tv/1667-saturday-night-live/watch?locale=US"
     }
@@ -3260,7 +3262,6 @@
     "watch": {
       "on": [
         "Amazon Prime Video",
-        "Philo",
         "Amazon Prime Video with Ads"
       ],
       "link": "https://www.themoviedb.org/tv/66786-timeless/watch?locale=US"
