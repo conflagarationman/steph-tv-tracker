@@ -93,6 +93,40 @@ await test("tap through: right side advances, left goes back, last card stays, E
   await ctx.close();
 });
 
+await test("last card of 2026 links back to all our Wrappeds, and a tap on the link isn't a step back", async () => {
+  const { page, ctx, errors, writes } = await open(390, 844);
+  const n = await page.locator(".card").count();
+  for (let i = 0; i < n + 1; i++) await page.keyboard.press("ArrowRight");
+  const link = page.locator('.card.on a.go[href="https://claude.ai/artifact/4Wgks8WGtAYfipCDDNUgVs"]');
+  ok(await link.count() === 1, "no link on the last card");
+  await page.evaluate(() => document.querySelector("a.go").addEventListener("click", e => { e.preventDefault(); window.__went = 1; }));
+  const b = await link.boundingBox();
+  await page.mouse.click(b.x + 14, b.y + b.height / 2);
+  ok(await page.evaluate(() => window.__went === 1), "the link didn't get the tap");
+  ok(await page.evaluate(() => [...document.querySelectorAll(".card")].findIndex(c => c.classList.contains("on"))) === n - 1, "the tap stepped the card");
+  ok(!errors.length && !writes.length, errors.join("; ") || "wrote");
+  await ctx.close();
+  const old = await open(390, 844, "?year=2025");
+  ok(await old.page.locator("a.go").count() === 0, "another year links to the 2026 cover");
+  await old.ctx.close();
+});
+
+await test("posters: cards that name shows ask TMDB for them, small in the walls, and a dead one leaves its letter", async () => {
+  const { page, ctx, errors, writes } = await open(390, 844);
+  const r = await page.evaluate(() => {
+    const src = q => [...document.querySelectorAll(q)].map(i => i.src);
+    return { top: document.querySelectorAll("ol.rank .pic").length, wall: src(".wall img").concat(src(".all img")), letters: [...document.querySelectorAll("ol.rank .pic i")].every(i => i.textContent.length === 1), logos: window.__wrapped.services.length };
+  });
+  ok(r.top === 5, "top five has no posters");
+  ok(r.letters, "no letter under a poster");
+  ok(r.wall.every(u => u.startsWith("https://image.tmdb.org/t/p/w154/")), "a wall asks for big posters");
+  await page.waitForTimeout(500);
+  ok(await page.locator("ol.rank .pic img").count() === 0, "a dead poster should be removed"); // this test aborts TMDB
+  ok(await page.evaluate(() => ["Netflix", "Hulu"].every(n => !document.querySelector(`.svc img[alt="${n}"]`))), "a dead logo should turn into its name");
+  ok(!errors.length && !writes.length, errors.join("; ") || "wrote");
+  await ctx.close();
+});
+
 await test("share image draws at 1080x1920 without tainting", async () => {
   const { page, ctx, errors } = await open(390, 844);
   const len = await page.evaluate(() => window.__wrappedImage());
