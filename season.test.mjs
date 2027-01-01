@@ -22,12 +22,11 @@ await test("Thanksgiving is the 4th Thursday of November", () => {
   assert.equal(thanksgivingDay(2027), 25);
   assert.equal(thanksgivingDay(2028), 23);
 });
-await test("Christmas runs November 1 through January 1", () => {
+await test("Christmas runs November 1 through December 31", () => {
   assert.equal(on(2026, 10, 31), "");
   assert.equal(on(2026, 11, 1), "christmas");
   assert.equal(on(2026, 12, 31), "christmas");
-  assert.equal(on(2027, 1, 1), "christmas");
-  assert.equal(on(2027, 1, 2), "");
+  assert.equal(on(2027, 1, 1), "");
   assert.equal(on(2027, 7, 4), "");
 });
 await test("Thanksgiving takes the Thursday a week before through Thanksgiving Day", () => {

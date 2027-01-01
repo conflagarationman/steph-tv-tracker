@@ -3,7 +3,7 @@
 // The game tracker carries its own copy (game-tracker/season.js). Keep the dates the same in all
 // three places.
 //
-// Dates (Jonny, 2026-11-19): Christmas runs November 1 through January 1, except that
+// Dates (Jonny, 2026-11-19): Christmas runs November 1 through December 31, except that
 // Thanksgiving takes the Thursday a week before US Thanksgiving through Thanksgiving Day.
 // ?season=thanksgiving, ?season=christmas or ?season=off previews a look any day of the year.
 //
@@ -26,7 +26,7 @@ var TVSeason = (function () {
       var t = thanksgivingDay(y);
       if (d >= t - 7 && d <= t) return 'thanksgiving';
     }
-    if (m === 10 || m === 11 || (m === 0 && d === 1)) return 'christmas';
+    if (m === 10 || m === 11) return 'christmas';
     return '';
   }
   // null when the URL says nothing; '' for ?season=off.
