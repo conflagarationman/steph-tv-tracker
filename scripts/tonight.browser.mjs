@@ -349,6 +349,10 @@ for (const height of [664, 844]) await test(`phone ${height}px tall, unlocked: t
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   eq(await hit(page, ["#undo-bar", "#look-switch"]), [true, true], "covered at the end of the page");
   await page.click(".fh-pill"); eq(await page.locator(".fh-menu button").count(), 2, "its menu");
+  eq(await hit(page, [".fh-menu"]), [true], "its menu covers it");
+  const m = await page.locator(".fh-menu").boundingBox(), b = await page.locator(".fh-pill").boundingBox();
+  if (m.y < 0 || b.y - m.y - m.height > 24 || m.x < 0 || m.x + m.width > 390) throw new Error("its menu is out of place: " + JSON.stringify([m, b]));
+  await page.click(".fh-pill"); eq([await page.locator(".fh-menu").count(), await page.locator(".fh-pill.on").count()], [0, 1], "a second tap closes the menu and nothing else");
   eq(errors, []); await ctx.close();
 });
 await test("phone, locked: Unlock keeps floating, clear of the undo bar and of the last button on the page", async () => {
