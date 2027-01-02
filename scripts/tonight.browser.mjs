@@ -362,6 +362,8 @@ await test("phone, locked: Unlock keeps floating, clear of the undo bar and of t
   eq(await hit(page, ["#undo-bar"]), [true], "the undo bar is covered");
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   eq(await hit(page, ["#look-switch"]), [true], "the last button is covered");
+  const last = await page.locator("#look-switch").boundingBox(), undo = await page.locator("#undo-bar").boundingBox();
+  if (last.y + last.height > undo.y) throw new Error("the undo bar covers the last button");
   eq(errors, []); await ctx.close();
 });
 

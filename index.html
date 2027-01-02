@@ -321,7 +321,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   body>.fh-pill.on{position:static;display:block;margin:0 auto calc(6rem + env(safe-area-inset-bottom,0px));}
   /* Its menu opens just above it, wherever the page is scrolled: over it, a second tap would hit Lock. */
   body:has(>.fh-pill.on)>.fh-menu{position:absolute;left:50%;bottom:auto;transform:translate(-50%,calc(-100% - 6rem - env(safe-area-inset-bottom,0px) - 44px));}
-  body:has(>.fh-pill:not(.on)){padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
+  body:has(>.fh-pill:not(.on)){padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px));}
   body:has(>.fh-pill:not(.on)) .undo-bar{bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
 }
 @keyframes undoIn{from{opacity:0;transform:translate(-50%,8px);}to{opacity:1;transform:translate(-50%,0);}}
