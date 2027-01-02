@@ -334,6 +334,43 @@ await test("a release dismissed in the old look has no badge here", async () => 
   eq(errors, []); await ctx.close();
 });
 
+// What is under the middle of each of these, for a finger.
+const hit = (page, sels) => page.evaluate(sels => sels.map(sel => { const e = document.querySelector(sel), r = e.getBoundingClientRect(), pill = document.querySelector(".fh-pill").getBoundingClientRect();
+  return !(pill.left < r.right && pill.right > r.left && pill.top < r.bottom && pill.bottom > r.top); }), sels);
+const unlocked = { fh_session: "t", fh_sites: '["steph"]' };
+for (const height of [664, 844]) await test(`phone ${height}px tall, unlocked: the Face ID button covers no button and not the undo bar, and is still at the end of the page`, async () => {
+  const { page, errors, ctx } = await open(390, { ls: unlocked, routes: async p => {
+    await p.route("**/auth/me", r => r.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { sites: ["steph"] } }));
+    await p.route("**/tmdb-map.json*", r => r.fulfill({ json: { 1: { tmdbId: 101 } } }));   // only then is there a "Previously on"
+  } });
+  await page.setViewportSize({ width: 390, height });
+  await bring(page, 1);
+  eq(await page.locator(".fh-pill").innerText(), "🔓 Editing on");
+  await page.locator("#tn-recap").waitFor();
+  eq(await hit(page, ["#tn-recap", "#tn-big", '[data-tool="episodes"]', '[data-tool="edit"]']), [true, true, true, true], "covered");
+  await page.click("#tn-big"); await page.locator("#undo-bar").waitFor();
+  eq(await hit(page, ["#undo-bar"]), [true], "the undo bar is covered");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  eq(await hit(page, ["#undo-bar", "#look-switch"]), [true, true], "covered at the end of the page");
+  await page.click(".fh-pill"); eq(await page.locator(".fh-menu button").count(), 2, "its menu");
+  eq(await hit(page, [".fh-menu"]), [true], "its menu covers it");
+  const m = await page.locator(".fh-menu").boundingBox(), b = await page.locator(".fh-pill").boundingBox();
+  if (m.y < 0 || b.y - m.y - m.height > 24 || m.x < 0 || m.x + m.width > 390) throw new Error("its menu is out of place: " + JSON.stringify([m, b]));
+  await page.click(".fh-pill"); eq([await page.locator(".fh-menu").count(), await page.locator(".fh-pill.on").count()], [0, 1], "a second tap closes the menu and nothing else");
+  eq(errors, []); await ctx.close();
+});
+await test("phone, locked: Unlock keeps floating, clear of the undo bar and of the last button on the page", async () => {
+  const { page, errors, ctx } = await open(390);
+  eq(await page.evaluate(() => getComputedStyle(document.querySelector(".fh-pill")).position), "fixed");
+  await bring(page, 1); await page.click("#tn-big"); await page.locator("#undo-bar").waitFor();
+  eq(await hit(page, ["#undo-bar"]), [true], "the undo bar is covered");
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  eq(await hit(page, ["#look-switch"]), [true], "the last button is covered");
+  const last = await page.locator("#look-switch").boundingBox(), undo = await page.locator("#undo-bar").boundingBox();
+  if (last.y + last.height > undo.y) throw new Error("the undo bar covers the last button");
+  eq(errors, []); await ctx.close();
+});
+
 await browser.close(); server.close();
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

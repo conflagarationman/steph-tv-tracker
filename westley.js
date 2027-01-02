@@ -96,6 +96,6 @@ var Westley = (function () {
       '" shape-rendering="crispEdges" aria-hidden="true">' + rects + '</svg>';
   }
   return { line: line, progress: progress, mostlyFinished: mostlyFinished, recap: recap, grid: grid, svg: svg,
-    GRID: GRID, ASYOUWISH: ASYOUWISH, IDLE: IDLE };
+    PAL: PAL, GRID: GRID, ASYOUWISH: ASYOUWISH, IDLE: IDLE };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Westley;
