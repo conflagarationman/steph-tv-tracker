@@ -356,8 +356,7 @@ function drawImage(){
   x.fillStyle = g; x.fillRect(0,0,W,H);
   // Westley, pixel by pixel from his grid
   const grid = Westley.grid(s.persona.mask), px = 14, ox = (W - 16*px)/2, oy = 120;
-  const PAL = { K:'#1d1a17',h:'#c79a55',H:'#a07638',s:'#f0c8a0',S:'#d6a77c',e:'#2b2418',w:'#efe6cf',W:'#cfc3a3',v:'#7a5232',p:'#6b4f34',P:'#4f3a26',b:'#3a2a1c',m:'#1b1b20',M:'#33333b',G:'#7c7c8c',E:'#f4f4f4',n:'#5a3c22',g:'#9aa3b2' };
-  grid.forEach((row,yy)=>{ for(let xx=0;xx<row.length;xx++){ const ch=row[xx]; if(ch==='.') continue; x.fillStyle=PAL[ch]||'#fff'; x.fillRect(ox+xx*px, oy+yy*px, px, px); } });
+  grid.forEach((row,yy)=>{ for(let xx=0;xx<row.length;xx++){ const ch=row[xx]; if(ch==='.') continue; x.fillStyle=Westley.PAL[ch]; x.fillRect(ox+xx*px, oy+yy*px, px, px); } });
   x.textAlign = 'center'; x.fillStyle = '#fff';
   x.font = '800 74px Poppins, sans-serif'; x.fillText(`Steph's ${s.year} in TV`, W/2, 520);
   x.fillStyle = '#ffc72c'; x.font = '800 54px Poppins, sans-serif'; x.fillText(s.persona.name, W/2, 600);

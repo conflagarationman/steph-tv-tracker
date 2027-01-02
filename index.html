@@ -314,6 +314,14 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 2rem));
   background:var(--surface2);border:1px solid var(--border2);border-radius:12px;
   padding:0.6rem 0.6rem 0.6rem 0.9rem;box-shadow:0 8px 28px var(--shadow);animation:undoIn 0.18s ease;}
+/* The Face ID button (family-auth.js) floats bottom left. On a phone that is where "Previously on" and the
+   undo bar sit, so once she's unlocked it waits at the end of the page instead. While locked it keeps
+   floating, so Unlock is easy to find, and both the page and the undo bar leave room for it. */
+@media (max-width:800px){
+  body>.fh-pill.on{position:static;display:block;margin:0 auto calc(1rem + env(safe-area-inset-bottom,0px));}
+  body:has(>.fh-pill:not(.on)){padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
+  body:has(>.fh-pill:not(.on)) .undo-bar{bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
+}
 @keyframes undoIn{from{opacity:0;transform:translate(-50%,8px);}to{opacity:1;transform:translate(-50%,0);}}
 .undo-label{font-size:0.76rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .undo-btn{background:var(--badge-yellow);border:none;color:var(--chip-ink);font-family:inherit;font-size:0.72rem;font-weight:800;

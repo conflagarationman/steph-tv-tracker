@@ -31,6 +31,9 @@ t("progress at S2E8 is 90%", W.progress(counts, 2, 8) === 0.9);
 t("mostly finished from 90% up to but excluding 100%", W.mostlyFinished(counts, 2, 8) && W.mostlyFinished(counts, 2, 9) && !W.mostlyFinished(counts, 2, 10) && !W.mostlyFinished(counts, 2, 7));
 t("unknown counts -> null, never mostly", W.progress(null, 1, 1) === null && !W.mostlyFinished(undefined, 1, 1) && W.progress(counts, null, 1) === null);
 
+// --- his picture: the share image and the page draw from the same colours, so none may be missing
+t("every square of both pictures has a colour", [false, true].every(m => W.grid(m).every(row => [...row].every(c => c === "." || /^#[0-9a-f]{6}$/.test(W.PAL[c])))));
+
 // --- lines
 t("watching an episode says As you wish…", W.line("watched") === "As you wish…");
 t("a 90% show adds the original aside", /^As you wish… Mostly finished/.test(W.line("watched", { mostly: true })));
