@@ -131,6 +131,15 @@ await test("share image draws at 1080x1920 without tainting", async () => {
   const { page, ctx, errors } = await open(390, 844);
   const len = await page.evaluate(() => window.__wrappedImage());
   ok(len > 20000, `image too small (${len})`);
+  // Westley is drawn from (428,120), 16 by 22 squares of 14: each must be his own colour, never a white stand-in.
+  const wrong = await page.evaluate(async () => {
+    const img = new Image(); img.src = window.__wrappedImage(true); await img.decode();
+    const d = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 }).getContext("2d"); d.drawImage(img, 0, 0);
+    const hex = p => "#" + [...p].slice(0, 3).map(n => n.toString(16).padStart(2, "0")).join("");
+    const off = mask => Westley.grid(mask).flatMap((row, y) => [...row].map((c, x) => c === "." || hex(d.getImageData(428 + x * 14 + 7, 120 + y * 14 + 7, 1, 1).data) === Westley.PAL[c] ? "" : c).filter(Boolean));
+    return [off(false), off(true)].sort((a, b) => a.length - b.length)[0];   // he wears the mask in some years
+  });
+  ok(!wrong.length, "wrong colours in the picture for " + [...new Set(wrong)]);
   ok(!errors.length, errors.join("; "));
   await ctx.close();
 });

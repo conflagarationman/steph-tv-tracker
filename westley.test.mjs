@@ -53,7 +53,7 @@ t("both looks render", /<svg/.test(W.svg(false)) && /<svg/.test(W.svg(true, 4)))
 
 // --- the page is wired to it
 const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-t("index.html loads westley.js before its own script", html.indexOf('src="westley.js"') > 0 && html.indexOf('src="westley.js"') < html.indexOf("<script>\nconst M="));
+t("index.html loads westley.js before its own script", html.indexOf('src="westley.js?v=') > 0 && html.indexOf('src="westley.js?v=') < html.indexOf("<script>\nconst M="));
 t("recap fetch asks for only the season she is in", /seasons=\$\{g\.season\}/.test(html));
 
 console.log(pass + "/" + (pass + fail) + " passing");

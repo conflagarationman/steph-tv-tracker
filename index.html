@@ -315,10 +315,10 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   background:var(--surface2);border:1px solid var(--border2);border-radius:12px;
   padding:0.6rem 0.6rem 0.6rem 0.9rem;box-shadow:0 8px 28px var(--shadow);animation:undoIn 0.18s ease;}
 /* The Face ID button (family-auth.js) floats bottom left. On a phone that is where "Previously on" and the
-   undo bar sit, so once she's unlocked it waits at the end of the page instead. While locked it keeps
+   undo bar sit, so once she's unlocked it waits at the end of the page instead, above the undo bar. While locked it keeps
    floating, so Unlock is easy to find, and both the page and the undo bar leave room for it. */
 @media (max-width:800px){
-  body>.fh-pill.on{position:static;display:block;margin:0 auto calc(1rem + env(safe-area-inset-bottom,0px));}
+  body>.fh-pill.on{position:static;display:block;margin:0 auto calc(6rem + env(safe-area-inset-bottom,0px));}
   body:has(>.fh-pill:not(.on)){padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
   body:has(>.fh-pill:not(.on)) .undo-bar{bottom:calc(4rem + env(safe-area-inset-bottom,0px));}
 }
@@ -616,7 +616,7 @@ body.load-failed #default-sections>:not(#now),body.load-failed main>.cr,body.loa
   </div>
 </dialog>
 
-<script src="westley.js"></script>
+<script src="westley.js?v=2"></script>
 <script src="tvlogic.js"></script>
 <script src="calendar.js"></script>
 <script src="family-auth.js"></script>

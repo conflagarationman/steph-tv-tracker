@@ -346,7 +346,8 @@ for (const height of [664, 844]) await test(`phone ${height}px tall, unlocked: t
   eq(await hit(page, ["#tn-recap", "#tn-big", '[data-tool="episodes"]', '[data-tool="edit"]']), [true, true, true, true], "covered");
   await page.click("#tn-big"); await page.locator("#undo-bar").waitFor();
   eq(await hit(page, ["#undo-bar"]), [true], "the undo bar is covered");
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.evaluate(() => hideUndoBar());
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  eq(await hit(page, ["#undo-bar", "#look-switch"]), [true, true], "covered at the end of the page");
   await page.click(".fh-pill"); eq(await page.locator(".fh-menu button").count(), 2, "its menu");
   eq(errors, []); await ctx.close();
 });
